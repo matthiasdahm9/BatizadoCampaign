@@ -5,7 +5,12 @@
 // year of the dates in the content plan below
 const YEAR = 2027;
 
-// default dates, the user can change them with the settings button (saved in the browser)
+// shared dates live in supabase, so everyone sees the same ones
+// paste these from supabase: Project Settings > API Keys (use the publishable / anon key, NEVER the secret one)
+const SUPABASE_URL = 'https://ijgfqeuiumyofgnkqlhd.supabase.co';   // like 'https://abcdefgh.supabase.co'
+const SUPABASE_KEY = 'sb_publishable__Nmrm6k6p8uDfayxqjQbag_8dPLYn6S';   // like 'sb_publishable_...' or the old 'eyJ...' anon key
+
+// default dates, used until the shared ones from supabase have loaded (or if supabase is down)
 const DEFAULT_SETTINGS = {
   rolloutStart: '2027-01-06',
   rolloutEnd: '2027-05-05',
@@ -14,14 +19,65 @@ const DEFAULT_SETTINGS = {
 };
 const SETTINGS_KEY = 'batizadoSettings';
 
+// only accepts real 'YYYY-MM-DD' dates for all four keys, anything else -> null
+function cleanSettings(data) {
+  if (!data || typeof data !== 'object') return null;
+  const out = {};
+  for (const key in DEFAULT_SETTINGS) {
+    const value = data[key];
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || isNaN(Date.parse(value))) return null;
+    out[key] = value;
+  }
+  return out;
+}
+
+// the browser keeps a copy of the last shared dates, so the page draws right away
 function loadSettings() {
   try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) };
+    return cleanSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY))) || { ...DEFAULT_SETTINGS };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
 }
 let settings = loadSettings();
+
+function rememberSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}
+}
+
+const online = SUPABASE_URL !== '' && SUPABASE_KEY !== '';
+
+function supabaseHeaders() {
+  const headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
+  // the old anon keys are JWTs and also need this header, the new publishable keys don't
+  if (SUPABASE_KEY.startsWith('eyJ')) headers.Authorization = 'Bearer ' + SUPABASE_KEY;
+  return headers;
+}
+
+// get the shared dates (everyone can read them)
+async function fetchSharedSettings() {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/settings?id=eq.1&select=data`, { headers: supabaseHeaders() });
+  if (!res.ok) throw new Error('Could not load dates (' + res.status + ')');
+  const rows = await res.json();
+  return rows.length ? cleanSettings(rows[0].data) : null;
+}
+
+// save the shared dates (only works with the team password, checked inside supabase)
+async function saveSharedSettings(password, values) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/save_settings`, {
+    method: 'POST',
+    headers: supabaseHeaders(),
+    body: JSON.stringify({ password, new_data: values })
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message = (body && body.message) || '';
+    if (message.includes('wrong password')) throw new Error('Wrong team password.');
+    if (message.includes('invalid dates')) throw new Error('Those dates do not work, check start and end.');
+    throw new Error('Could not save, try again in a moment.');
+  }
+  return cleanSettings(body);
+}
 
 // the batizado itself, its date comes from the settings
 const EVENT_POST = { type: 'Event', text: 'Live Stories: arrivals, workshops, roda, belt ceremony' };
@@ -411,6 +467,20 @@ drawPhases();
 drawPlant();
 window.addEventListener('resize', drawPlant);
 
+// then check supabase, and only redraw if someone changed the dates since this browser last looked
+if (online) {
+  fetchSharedSettings()
+    .then(shared => {
+      if (!shared || JSON.stringify(shared) === JSON.stringify(settings)) return;
+      settings = shared;
+      rememberSettings();
+      drawPhases();
+      drawPlant();
+      if (typeof animatePlant === 'function') animatePlant();
+    })
+    .catch(err => console.warn(err.message + ', showing the last known dates'));
+}
+
 
 
 
@@ -437,7 +507,14 @@ document.getElementById('settings-cancel').addEventListener('click', () => setti
 
 document.getElementById('settings-reset').addEventListener('click', () => fillSettingsForm(DEFAULT_SETTINGS));
 
-settingsForm.addEventListener('submit', (e) => {
+const saveButton = settingsForm.querySelector('button[type="submit"]');
+const passwordInput = settingsForm.elements.password;
+
+// remember the password until the tab is closed, so you don't have to type it every time
+try { passwordInput.value = sessionStorage.getItem('batizadoPassword') || ''; } catch {}
+if (!online) passwordInput.closest('fieldset').hidden = true;
+
+settingsForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const values = {};
   for (const key in DEFAULT_SETTINGS) values[key] = settingsForm.elements[key].value;
@@ -451,8 +528,29 @@ settingsForm.addEventListener('submit', (e) => {
     return;
   }
 
-  settings = values;
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  if (online) {
+    const password = passwordInput.value;
+    if (!password) {
+      settingsError.textContent = 'Enter the team password to save for everyone.';
+      return;
+    }
+    saveButton.disabled = true;
+    settingsError.textContent = 'Saving...';
+    try {
+      settings = (await saveSharedSettings(password, values)) || values;
+      try { sessionStorage.setItem('batizadoPassword', password); } catch {}
+    } catch (err) {
+      settingsError.textContent = err.message;
+      return;
+    } finally {
+      saveButton.disabled = false;
+    }
+  } else {
+    // supabase not set up yet: only this browser sees the change
+    settings = values;
+  }
+
+  rememberSettings();
   settingsDialog.close();
   drawPhases();
   drawPlant();
