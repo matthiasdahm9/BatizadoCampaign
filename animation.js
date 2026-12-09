@@ -61,7 +61,9 @@ function animatePlant() {
   }
 
   // the event flower opens with a little spin
+  // (no flower when the event is outside the rollout dates)
   const flower = plant.querySelector('.event-flower');
+  if (!flower) return;
   centerOrigin(flower);
   flower.animate(
     [

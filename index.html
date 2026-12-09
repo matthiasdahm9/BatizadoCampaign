@@ -11,6 +11,42 @@
 </head>
 <body>
 
+  <!-- settings: rollout + event dates -->
+  <button class="settings-btn" id="settings-btn" aria-label="Settings" title="Settings">
+    <svg viewBox="-12 -12 24 24" aria-hidden="true">
+      <g fill="currentColor">
+        <circle r="7.5"/>
+        <rect x="-2" y="-11" width="4" height="22" rx="1"/>
+        <rect x="-2" y="-11" width="4" height="22" rx="1" transform="rotate(45)"/>
+        <rect x="-2" y="-11" width="4" height="22" rx="1" transform="rotate(90)"/>
+        <rect x="-2" y="-11" width="4" height="22" rx="1" transform="rotate(135)"/>
+      </g>
+      <circle r="3.2" fill="var(--cream)"/>
+    </svg>
+  </button>
+
+  <dialog id="settings">
+    <form id="settings-form">
+      <h2>Settings</h2>
+      <fieldset>
+        <legend>Rollout</legend>
+        <label>Start <input type="date" name="rolloutStart" required></label>
+        <label>End <input type="date" name="rolloutEnd" required></label>
+      </fieldset>
+      <fieldset>
+        <legend>Batizado event</legend>
+        <label>First day <input type="date" name="eventStart" required></label>
+        <label>Last day <input type="date" name="eventEnd" required></label>
+      </fieldset>
+      <p class="settings-error" id="settings-error"></p>
+      <div class="settings-buttons">
+        <button type="button" id="settings-reset">Reset</button>
+        <button type="button" id="settings-cancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <header class="wrap">
     <img src="logo.svg" alt="Batizado">
   </header>
@@ -38,7 +74,7 @@
 
   <section class="event">
     <h2>Amazonas Capoeira</h2>
-    <p>3 Day Event | Zagreb, Croatia</p>
+    <p id="event-line">3 Day Event | Zagreb, Croatia</p>
   </section>
 
   <footer>Feel free together</footer>

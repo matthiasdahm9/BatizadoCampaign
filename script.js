@@ -2,10 +2,29 @@
 // side: 1 = leaves sit above the stem, -1 = below
 // len: how long the little stalk is (made some longer so they don't overlap whit main stem)
 
+// year of the dates in the content plan below
 const YEAR = 2027;
-const EVENT_DATE = '24-04';
-const EVENT_DAYS = '23–25';
-const EVENT_MONTH = 'April';
+
+// default dates, the user can change them with the settings button (saved in the browser)
+const DEFAULT_SETTINGS = {
+  rolloutStart: '2027-01-06',
+  rolloutEnd: '2027-05-05',
+  eventStart: '2027-04-23',
+  eventEnd: '2027-04-25'
+};
+const SETTINGS_KEY = 'batizadoSettings';
+
+function loadSettings() {
+  try {
+    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+let settings = loadSettings();
+
+// the batizado itself, its date comes from the settings
+const EVENT_POST = { type: 'Event', text: 'Live Stories: arrivals, workshops, roda, belt ceremony' };
 
 // imoportant days
 const flags = [
@@ -79,7 +98,6 @@ const phases = [
       { date: '13-04', type: 'Carousel', title: 'Full programme', text: 'Workshops, rodas, venue and times', side: -1, len: 34 },
       { date: '16-04', type: 'Post', title: 'Last day to register', text: 'One clear call to action', side: -1, len: 72 },
       { date: '20-04', type: 'Carousel', title: 'Packing list', text: 'What to bring and how to get there', side: -1, len: 34 },
-      { date: '24-04', type: 'Event', title: 'Batizado, 23 to 25 April', text: 'Live Stories: arrivals, workshops, roda, belt ceremony' },
       { date: '27-04', type: 'Reel', title: 'Aftermovie', text: 'The weekend in one minute, plus thank you', side: -1, len: 34 },
       { date: '30-04', type: 'Carousel', title: 'New cordas', text: 'Everyone who graduated, and "See you in 2028"', side: -1, len: 72 }
     ]
@@ -95,18 +113,47 @@ const phases = [
 
 // helpers
 
-// turns '16-03' into a day number so we can do math with dates
+const DAY = 1000 * 60 * 60 * 24;
+
+// turns '16-03' (content plan) or '2027-03-16' (settings) into a day number so we can do math with dates
 function dayNumber(date) {
+  if (date.length === 10) return Date.parse(date) / DAY;
   const day = parseInt(date.slice(0, 2));
   const month = parseInt(date.slice(3));
-  return Date.UTC(YEAR, month - 1, day) / (1000 * 60 * 60 * 24);
+  return Date.UTC(YEAR, month - 1, day) / DAY;
 }
 
-const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr'];
+const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const longMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // '16-03' -> '16 Mar'
 function prettyDate(date) {
   return parseInt(date.slice(0, 2)) + ' ' + shortMonths[parseInt(date.slice(3)) - 1];
+}
+
+// all the ways the event dates get written on the page
+function eventInfo() {
+  const start = dayNumber(settings.eventStart);
+  const end = dayNumber(settings.eventEnd);
+  const a = new Date(start * DAY);
+  const b = new Date(end * DAY);
+  const sameMonth = a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear();
+  const info = { start, end, middle: Math.round((start + end) / 2), count: end - start + 1 };
+
+  if (start === end) {
+    info.days = String(a.getUTCDate());
+    info.month = longMonths[a.getUTCMonth()];
+    info.long = `${a.getUTCDate()} ${info.month}`;
+  } else if (sameMonth) {
+    info.days = `${a.getUTCDate()}–${b.getUTCDate()}`;
+    info.month = longMonths[a.getUTCMonth()];
+    info.long = `${a.getUTCDate()} to ${b.getUTCDate()} ${info.month}`;
+  } else {
+    info.days = `${a.getUTCDate()}–${b.getUTCDate()}`;
+    info.month = `${shortMonths[a.getUTCMonth()]}/${shortMonths[b.getUTCMonth()]}`;
+    info.long = `${a.getUTCDate()} ${longMonths[a.getUTCMonth()]} to ${b.getUTCDate()} ${longMonths[b.getUTCMonth()]}`;
+  }
+  return info;
 }
 
 // the "o" from the logo but as a flower
@@ -169,7 +216,7 @@ function smallIcon(type, color) {
 const posts = [];
 for (const phase of phases) {
   for (const post of phase.posts) {
-    if (post.type !== 'Event') posts.push({ ...post, color: phase.color });
+    posts.push({ ...post, color: phase.color });
   }
 }
 
@@ -184,34 +231,55 @@ for (const [type, label] of legend) {
 }
 document.getElementById('key').innerHTML = keyHtml;
 
-let phasesHtml = '';
-for (const phase of phases) {
-  let listHtml = '';
-  for (const post of phase.posts) {
-    const isEvent = post.type === 'Event';
-    const dateText = isEvent ? EVENT_DAYS : prettyDate(post.date);
-    const typeText = isEvent ? '' : post.type + ': ';
-    listHtml += `<li id="post-${post.date}">
-      ${smallIcon(post.type, phase.color)}
-      <time>${dateText}</time>
-      <span><b>${post.title}</b>${typeText}${post.text}</span>
-    </li>`;
+function drawPhases() {
+  const ev = eventInfo();
+
+  // the event goes into the phase it falls in (last phase that started before it)
+  let eventPhase = phases[0];
+  for (const phase of phases) {
+    if (dayNumber(phase.start) <= ev.middle) eventPhase = phase;
   }
 
-  phasesHtml += `
-    <section class="phase">
-      <div class="panel" style="--bg:${phase.color}; --fg:${phase.textColor}">
-        <div>
-          <h2>${phase.name}</h2>
-          <p><b>${phase.month}: ${phase.goal}</b></p>
-          <p>${phase.audience}</p>
+  let phasesHtml = '';
+  for (const phase of phases) {
+    const items = phase.posts.map(post => ({ ...post, day: dayNumber(post.date) }));
+    if (phase === eventPhase) {
+      items.push({ ...EVENT_POST, day: ev.middle });
+      items.sort((a, b) => a.day - b.day);
+    }
+
+    let listHtml = '';
+    for (const post of items) {
+      const isEvent = post.type === 'Event';
+      const id = isEvent ? 'post-event' : 'post-' + post.date;
+      const dateText = isEvent ? ev.days : prettyDate(post.date);
+      const title = isEvent ? 'Batizado, ' + ev.long : post.title;
+      const typeText = isEvent ? '' : post.type + ': ';
+      listHtml += `<li id="${id}">
+        ${smallIcon(post.type, phase.color)}
+        <time>${dateText}</time>
+        <span><b>${title}</b>${typeText}${post.text}</span>
+      </li>`;
+    }
+
+    phasesHtml += `
+      <section class="phase">
+        <div class="panel" style="--bg:${phase.color}; --fg:${phase.textColor}">
+          <div>
+            <h2>${phase.name}</h2>
+            <p><b>${phase.month}: ${phase.goal}</b></p>
+            <p>${phase.audience}</p>
+          </div>
+          <svg viewBox="-50 -50 100 100">${drawBloom(0, 0, 34, phase.petals, phase.textColor, phase.color)}</svg>
         </div>
-        <svg viewBox="-50 -50 100 100">${drawBloom(0, 0, 34, phase.petals, phase.textColor, phase.color)}</svg>
-      </div>
-      <ul class="posts">${listHtml}</ul>
-    </section>`;
+        <ul class="posts">${listHtml}</ul>
+      </section>`;
+  }
+  document.getElementById('phases').innerHTML = phasesHtml;
+
+  document.getElementById('event-line').textContent =
+    `${ev.count} Day Event | ${ev.long} | Zagreb, Croatia`;
 }
-document.getElementById('phases').innerHTML = phasesHtml;
 
 
 
@@ -222,23 +290,33 @@ document.getElementById('phases').innerHTML = phasesHtml;
 // the plant (top main thingy)
 
 const plant = document.getElementById('plant');
-const startDay = dayNumber('06-01');
-const endDay = dayNumber('05-05');
 
 function drawPlant() {
   const W = plant.clientWidth;
   const H = plant.clientHeight;
+  const startDay = dayNumber(settings.rolloutStart);
+  const endDay = dayNumber(settings.rolloutEnd);
+  const ev = eventInfo();
 
   // 0 = start of the timeline, 1 = end
   function progress(day) {
     return (day - startDay) / (endDay - startDay);
   }
 
-  // point on the stem for a day (sin makes it wiggle a bit)
-  function stemPoint(day) {
+  // only draw things that fall inside the rollout
+  function inside(day) {
     const k = progress(day);
+    return k >= 0 && k <= 1;
+  }
+
+  // point on the stem at k (0 to 1) (sin makes it wiggle a bit)
+  function pointAt(k) {
     const wiggle = Math.sin(k * 15);
     return [k * W, 268 - k * 62 + wiggle * 13];
+  }
+
+  function stemPoint(day) {
+    return pointAt(progress(day));
   }
 
   // where the leaves sit at the end of the stalk
@@ -254,22 +332,28 @@ function drawPlant() {
 
   let svg = '';
 
-  // coloured month bars
+  // coloured month bars (the first one starts with the rollout, the last one ends with it)
   phases.forEach((phase, i) => {
-    const a = progress(dayNumber(phase.start));
-    const b = i < phases.length - 1 ? progress(dayNumber(phases[i + 1].start)) : 1;
+    const a = i === 0 ? 0 : Math.max(0, progress(dayNumber(phase.start)));
+    const b = i < phases.length - 1 ? Math.min(1, progress(dayNumber(phases[i + 1].start))) : 1;
+    if (b <= a) return;
     const pos = a * W;
     const size = (b - a) * W - 5;
     svg += `<rect x="${pos}" y="${H - 42}" width="${size}" height="38" rx="19" fill="${phase.color}"/>`;
-    svg += `<text x="${pos + size / 2}" y="${H - 18}" text-anchor="middle" style="fill:${phase.textColor}">${phase.month}: ${phase.name}</text>`;
+    if (size > 110) {
+      svg += `<text x="${pos + size / 2}" y="${H - 18}" text-anchor="middle" style="fill:${phase.textColor}">${phase.month}: ${phase.name}</text>`;
+    }
   });
+
+  const visiblePosts = posts.filter(p => inside(dayNumber(p.date)));
 
   // deadline flags
   for (const flag of flags) {
     const day = dayNumber(flag.date);
+    if (!inside(day)) continue;
     const [x, y] = stemPoint(day);
     // if a post is on the same day the line has to stop before it
-    const post = posts.find(p => p.date === flag.date);
+    const post = visiblePosts.find(p => p.date === flag.date);
     const gap = post ? post.len + 18 : 5;
     svg += `<g class="flag" data-at="${progress(day)}">`;
     svg += `<path d="M${x} 58V${y - gap}" stroke="#2e333d" stroke-width="1.5"/>`;
@@ -279,27 +363,28 @@ function drawPlant() {
   }
 
   // stalks (drawn before the stem so the stem covers the ends)
-  const eventAt = progress(dayNumber(EVENT_DATE));
-  const eventPoint = stemPoint(dayNumber(EVENT_DATE));
+  const showEvent = inside(ev.middle);
+  const eventAt = progress(ev.middle);
+  const eventPoint = stemPoint(ev.middle);
   const eventR = 44;
-  const eventCenter = [eventPoint[0], 72];
-  svg += stalk(eventPoint, eventCenter, eventAt);
+  const eventCenter = [Math.min(Math.max(eventPoint[0], eventR * 1.5), W - eventR * 1.5), 72];
+  if (showEvent) svg += stalk(eventPoint, eventCenter, eventAt);
 
-  for (const post of posts) {
+  for (const post of visiblePosts) {
     const day = dayNumber(post.date);
     svg += stalk(stemPoint(day), stalkEnd(day, post.side, post.len), progress(day));
   }
 
-  // the stem
+  // the stem (stops a bit before the edges so the round ends don't get cut off)
   let stemPath = '';
-  for (let t = startDay + 1; t <= dayNumber('02-05'); t += 0.5) {
-    const [x, y] = stemPoint(t);
+  for (let k = 0.01; k <= 0.975; k += 0.002) {
+    const [x, y] = pointAt(k);
     stemPath += (stemPath === '' ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
   }
   svg += `<path class="stem" pathLength="1" d="${stemPath}" fill="none" stroke="#4e782e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;
 
   // leaves, clickable -> jump to the post in the list
-  for (const post of posts) {
+  for (const post of visiblePosts) {
     const day = dayNumber(post.date);
     const [x, y] = stalkEnd(day, post.side, post.len);
     svg += `<a class="leaf" data-at="${progress(day)}" href="#post-${post.date}">`;
@@ -308,15 +393,68 @@ function drawPlant() {
   }
 
   // the big flower for the event
-  const [cx, cy] = eventCenter;
-  svg += `<a class="event-flower" data-at="${eventAt}" href="#post-${EVENT_DATE}">`;
-  svg += drawBloom(cx, cy, eventR, 8, '#c2342a', '#f2efe0', 0.76);
-  svg += `<text x="${cx}" y="${cy - 1}" text-anchor="middle">${EVENT_DAYS}</text>`;
-  svg += `<text x="${cx}" y="${cy + 16}" text-anchor="middle">${EVENT_MONTH}</text>`;
-  svg += '</a>';
+  if (showEvent) {
+    const [cx, cy] = eventCenter;
+    svg += `<a class="event-flower" data-at="${eventAt}" href="#post-event">`;
+    svg += drawBloom(cx, cy, eventR, 8, '#c2342a', '#f2efe0', 0.76);
+    svg += `<text x="${cx}" y="${cy - 1}" text-anchor="middle">${ev.days}</text>`;
+    // long month names (like "Apr/May" or "September") get smaller so they fit in the flower
+    const monthSize = ev.month.length > 6 ? 'style="font-size:12px"' : '';
+    svg += `<text x="${cx}" y="${cy + 16}" text-anchor="middle" ${monthSize}>${ev.month}</text>`;
+    svg += '</a>';
+  }
 
   plant.innerHTML = svg;
 }
 
+drawPhases();
 drawPlant();
 window.addEventListener('resize', drawPlant);
+
+
+
+
+
+
+
+// settings (gear button top right)
+
+const settingsDialog = document.getElementById('settings');
+const settingsForm = document.getElementById('settings-form');
+const settingsError = document.getElementById('settings-error');
+
+function fillSettingsForm(values) {
+  for (const key in DEFAULT_SETTINGS) settingsForm.elements[key].value = values[key];
+  settingsError.textContent = '';
+}
+
+document.getElementById('settings-btn').addEventListener('click', () => {
+  fillSettingsForm(settings);
+  settingsDialog.showModal();
+});
+
+document.getElementById('settings-cancel').addEventListener('click', () => settingsDialog.close());
+
+document.getElementById('settings-reset').addEventListener('click', () => fillSettingsForm(DEFAULT_SETTINGS));
+
+settingsForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const values = {};
+  for (const key in DEFAULT_SETTINGS) values[key] = settingsForm.elements[key].value;
+
+  if (values.rolloutEnd <= values.rolloutStart) {
+    settingsError.textContent = 'The rollout has to end after it starts.';
+    return;
+  }
+  if (values.eventEnd < values.eventStart) {
+    settingsError.textContent = 'The event can not end before it starts.';
+    return;
+  }
+
+  settings = values;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  settingsDialog.close();
+  drawPhases();
+  drawPlant();
+  if (typeof animatePlant === 'function') animatePlant();
+});
