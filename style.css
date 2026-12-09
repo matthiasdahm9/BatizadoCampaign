@@ -1,3 +1,27 @@
+/* local fonts (variable fonts, so one file covers all weights) */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("fonts/BricolageGrotesque.ttf") format("truetype");
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+/* jost as placeholder for futura because futura is not free >:( */
+@font-face {
+  font-family: "Jost";
+  src: url("fonts/Jost.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Jost";
+  src: url("fonts/Jost-Italic.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
 /* colours from the brand board */
 :root {
   --cream: #f2efe0;
