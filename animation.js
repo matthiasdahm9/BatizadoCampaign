@@ -1,0 +1,76 @@
+// animation for the plant at the top
+// the stem grows from left to right and every leaf pops out when the stem gets to it,
+// the event flower opens at the end
+// only runs once when the page loads
+
+const GROW_TIME = 3000;
+
+function animatePlant() {
+  const plant = document.getElementById('plant');
+
+  // when the stem reaches something at "at" (0 to 1 along the timeline)
+  function reachTime(el) {
+    return parseFloat(el.dataset.at) * GROW_TIME;
+  }
+
+  // scale things from their own middle instead of the corner of the svg
+  function centerOrigin(el) {
+    el.style.transformBox = 'fill-box';
+    el.style.transformOrigin = 'center';
+  }
+
+  // the stem draws itself (pathLength="1" so the dash trick works for any length)
+  plant.querySelector('.stem').animate(
+    [
+      { strokeDasharray: 1, strokeDashoffset: 1 },
+      { strokeDasharray: 1, strokeDashoffset: 0 }
+    ],
+    { duration: GROW_TIME, easing: 'linear' }
+  );
+
+  // stalks grow out of the stem the same way, just faster
+  for (const stalk of plant.querySelectorAll('.stalk')) {
+    stalk.animate(
+      [
+        { strokeDasharray: 1, strokeDashoffset: 1 },
+        { strokeDasharray: 1, strokeDashoffset: 0 }
+      ],
+      { duration: 300, delay: reachTime(stalk), easing: 'ease-out', fill: 'backwards' }
+    );
+  }
+
+  // leaves pop out at the end of the stalk
+  for (const leaf of plant.querySelectorAll('.leaf')) {
+    centerOrigin(leaf);
+    leaf.animate(
+      [
+        { transform: 'scale(0)' },
+        { transform: 'scale(1.2)', offset: 0.7 },
+        { transform: 'scale(1)' }
+      ],
+      { duration: 500, delay: reachTime(leaf) + 250, easing: 'ease-out', fill: 'backwards' }
+    );
+  }
+
+  // deadline flags fade in
+  for (const flag of plant.querySelectorAll('.flag')) {
+    flag.animate(
+      [{ opacity: 0 }, { opacity: 1 }],
+      { duration: 400, delay: reachTime(flag), fill: 'backwards' }
+    );
+  }
+
+  // the event flower opens with a little spin
+  const flower = plant.querySelector('.event-flower');
+  centerOrigin(flower);
+  flower.animate(
+    [
+      { transform: 'scale(0) rotate(-90deg)' },
+      { transform: 'scale(1.1) rotate(10deg)', offset: 0.7 },
+      { transform: 'scale(1) rotate(0deg)' }
+    ],
+    { duration: 900, delay: reachTime(flower) + 300, easing: 'ease-out', fill: 'backwards' }
+  );
+}
+
+animatePlant();

@@ -1,0 +1,210 @@
+/* colours from the brand board */
+:root {
+  --cream: #f2efe0;
+  --navy: #2e333d;
+  --pink: #e89bbf;
+  --red: #c2342a;
+
+  /* fonts: change them here, everything else uses these */
+  --font-text: Futura, Jost, sans-serif;                   /* normal text */
+  --font-title: "Bricolage Grotesque", sans-serif;         /* big title at the top */
+  --font-phases: "Bricolage Grotesque", sans-serif;        /* Seed, Grow, Flow, Bloom */
+  --font-headings: "Bricolage Grotesque", sans-serif;      /* other headings at the bottom */
+  --font-dates: "Bricolage Grotesque", sans-serif;         /* dates in the post lists */
+  --font-timeline: Futura, Jost, sans-serif;               /* labels on the plant */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--navy);
+  font: 500 17px/1.45 var(--font-text);
+}
+
+h1, h2 {
+  font-family: var(--font-headings);
+  font-weight: 600;
+  line-height: 1.05;
+  margin: 0;
+}
+
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+/* header */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px 32px;
+}
+header.wrap {
+  padding-top: 28px;
+}
+header img {
+  display: block;
+  width: 340px;
+}
+
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 16px 40px;
+  margin-top: 32px;
+}
+
+h1 {
+  font-family: var(--font-title);
+  font-size: 50px;
+  max-width: 15em;
+}
+
+/* legend next to the title */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.key svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* the plant timeline */
+#plant {
+  display: block;
+  width: 100%;
+  height: 420px;
+  margin-top: 12px;
+}
+#plant text {
+  font: 700 15px var(--font-timeline);
+  fill: var(--navy);
+}
+.note {
+  font-size: 15px;
+  margin: 10px 0 0;
+}
+
+/* phases */
+.phase {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 12px 44px;
+  margin-top: 56px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 30px;
+  border-radius: 36px;
+  background: var(--bg);
+  color: var(--fg);
+}
+.panel h2 {
+  font-family: var(--font-phases);
+  font-size: 46px;
+}
+.panel p {
+  margin: 8px 0 0;
+}
+.panel svg {
+  width: 130px;
+  height: 130px;
+  align-self: flex-end;
+}
+
+.posts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  align-self: center;
+}
+.posts li {
+  display: grid;
+  grid-template-columns: 40px 5.6em minmax(0, 1fr);
+  gap: 0 14px;
+  align-items: center;
+  padding: 11px 12px;
+  border-radius: 22px;
+}
+/* highlight the post you clicked on in the plant */
+.posts li:target {
+  background: #fff;
+}
+.posts svg {
+  width: 40px;
+  height: 40px;
+}
+.posts time {
+  font: 600 21px/1.1 var(--font-dates);
+  white-space: nowrap;
+}
+.posts b {
+  display: block;
+}
+
+/* bottom stuff */
+.help {
+  margin-top: 72px;
+  padding-bottom: 64px;
+}
+.help h2 {
+  font-size: 34px;
+}
+.help div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 32px;
+  margin-top: 18px;
+}
+.help p {
+  margin: 0;
+}
+.help b {
+  display: block;
+  font-size: 20px;
+}
+
+.event {
+  background: var(--red);
+  color: #fff;
+  text-align: center;
+  padding: 52px 16px;
+}
+.event h2 {
+  font-size: 40px;
+}
+.event p {
+  font-size: 22px;
+  margin: 10px 0 0;
+}
+
+footer {
+  background: var(--pink);
+  text-align: center;
+  padding: 20px;
+  font-weight: 700;
+}
