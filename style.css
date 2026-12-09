@@ -307,3 +307,150 @@ footer {
   background: var(--navy);
   color: var(--cream);
 }
+
+/* ---------- phone + tablet layout ---------- */
+
+/* the plant scrolls sideways when the screen is too narrow for it */
+.plant-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.swipe-hint {
+  display: none;
+  font-size: 14px;
+  margin: 4px 0 0;
+  opacity: 0.7;
+}
+
+/* tablets */
+@media (max-width: 1000px) {
+  .help div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .phase {
+    gap: 12px 28px;
+  }
+}
+
+/* phones */
+@media (max-width: 760px) {
+  body {
+    font-size: 16px;
+  }
+  .wrap {
+    padding: 0 20px;
+  }
+  header.wrap {
+    padding-top: 20px;
+    padding-right: 76px; /* room for the settings button */
+  }
+  header img {
+    width: 100%;
+    max-width: 260px;
+  }
+
+  .intro {
+    margin-top: 24px;
+  }
+  h1 {
+    font-size: 34px;
+  }
+  .key {
+    gap: 6px 16px;
+  }
+  .key svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* the plant stays wide enough that the leaves don't bunch up */
+  .plant-scroll {
+    margin: 0 -20px;
+    padding: 0 20px;
+  }
+  #plant {
+    min-width: 900px;
+  }
+  .swipe-hint {
+    display: block;
+  }
+
+  /* phases: panel on top, posts underneath */
+  .phase {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 40px;
+  }
+  .panel {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 22px;
+    border-radius: 28px;
+    gap: 12px;
+  }
+  .panel h2 {
+    font-size: 36px;
+  }
+  .panel svg {
+    width: 72px;
+    height: 72px;
+    flex: none;
+    align-self: flex-start;
+  }
+  .posts li {
+    grid-template-columns: 32px 4.2em minmax(0, 1fr);
+    gap: 0 10px;
+    padding: 10px 8px;
+    align-items: start;
+  }
+  .posts svg {
+    width: 32px;
+    height: 32px;
+  }
+  .posts time {
+    font-size: 17px;
+    line-height: 32px;
+  }
+
+  .help {
+    margin-top: 48px;
+    padding-bottom: 48px;
+  }
+  .help h2 {
+    font-size: 28px;
+  }
+  .help div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .event {
+    padding: 40px 16px;
+  }
+  .event h2 {
+    font-size: 30px;
+  }
+  .event p {
+    font-size: 18px;
+  }
+
+  .settings-btn {
+    top: 16px;
+    right: 16px;
+    width: 44px;
+    height: 44px;
+  }
+  #settings {
+    padding: 22px;
+  }
+}
+
+/* small phones: date fields under each other */
+@media (max-width: 420px) {
+  #settings fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-buttons button {
+    padding: 8px 14px;
+  }
+}

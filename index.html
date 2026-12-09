@@ -7,7 +7,7 @@
   <!-- add jost as placeholder for futura because futtura is not free >:(  -->
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600&family=Jost:wght@500;700&display=swap" rel="stylesheet">
  
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
  
@@ -61,7 +61,11 @@
       <h1>Bring capoeiristas from all over Europe to Zagreb</h1>
       <ul class="key" id="key"></ul>
     </div>
-    <svg id="plant"></svg>
+    <!-- on phones the plant keeps its size and scrolls sideways -->
+    <div class="plant-scroll">
+      <svg id="plant"></svg>
+    </div>
+    <p class="swipe-hint">Swipe to see the whole timeline →</p>
     <p class="note">NOTICE!: the event dates and post content is only placeholder/WorkInProgress.</p>
   </section>
  
@@ -84,8 +88,8 @@
  
   <footer>Feel free together</footer>
  
-  <script src="script.js"></script>
-  <script src="animation.js"></script>
+  <script src="script.js?v=4"></script>
+  <script src="animation.js?v=4"></script>
 </body>
 </html>
  
