@@ -8,7 +8,7 @@
   <!-- add jost as placeholder for futura because futtura is not free >:(  -->
   <link rel="preload" href="fonts/BricolageGrotesque.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="fonts/Jost.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
  
@@ -26,13 +26,13 @@
     </svg>
   </button>
  
-  <!-- view switch: calendar or catalog (does nothing yet) -->
+  <!-- view switch: the list with the plant, or the same posts in a calendar -->
   <div class="view-switch" role="group" aria-label="View">
-    <button type="button" class="active" data-view="calendar" aria-pressed="true" title="Calendar view">
-      <img src="icons/calendar.svg" alt=""><span class="sr-only">Calendar view</span>
+    <button type="button" class="active" data-view="list" aria-pressed="true" title="List view">
+      <img src="icons/catalog.svg" alt=""><span class="sr-only">List view</span>
     </button>
-    <button type="button" data-view="catalog" aria-pressed="false" title="Catalog view">
-      <img src="icons/catalog.svg" alt=""><span class="sr-only">Catalog view</span>
+    <button type="button" data-view="calendar" aria-pressed="false" title="Calendar view">
+      <img src="icons/calendar.svg" alt=""><span class="sr-only">Calendar view</span>
     </button>
   </div>
  
@@ -85,6 +85,9 @@
     <!-- filled in by the script below -->
     <main id="phases"></main>
   </div>
+
+  <!-- calendar view, filled in by the script, only shown when the switch is on calendar -->
+  <section class="wrap calendar" id="calendar"></section>
  
   <section class="wrap help">
     <h2>What keeps it growing</h2>
@@ -114,7 +117,7 @@
  
   <footer>Different roots, one rythm.</footer>
  
-  <script src="script.js?v=23"></script>
+  <script src="script.js?v=30"></script>
   <script src="animation.js?v=8"></script>
 </body>
 </html>

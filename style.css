@@ -265,6 +265,207 @@ footer {
   font-weight: 700;
 }
 
+/* calendar view (switch at the top) */
+.calendar {
+  display: none;
+  margin-top: 40px;
+}
+.calendar-view .calendar {
+  display: block;
+}
+.calendar-view .plant-scroll,
+.calendar-view .swipe-hint,
+.calendar-view .growth {
+  display: none;
+}
+/* key on the left, planner on the right */
+.cal-layout {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+/* stays in view while scrolling through the weeks */
+.calendar-key {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 28px 0 0;
+  list-style: none;
+}
+.calendar-key li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.calendar-key i {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+.calendar-key svg {
+  width: 22px;
+  height: 22px;
+}
+/* week-by-week planner: phase + week start, then Monday to Sunday */
+.weeks {
+  display: grid;
+  /* --days is set by the script: days with posts all the same width (same size chips), the others narrow */
+  grid-template-columns: 64px 52px var(--days, repeat(7, minmax(0, 1fr)));
+  gap: 3px;
+}
+.weekday {
+  padding: 0 8px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.6;
+}
+.week-phase {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.week-phase b {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  text-align: center;
+}
+.week-date {
+  align-self: center;
+  font-size: 13px;
+  opacity: 0.6;
+}
+.day {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 3px 4px 3px 8px;
+  border-radius: 8px;
+  background: #fff;
+}
+/* before the rollout starts or after it ends */
+.day.outside {
+  background: none;
+  opacity: 0.35;
+}
+/* the event: the campaign's big moment, in the red of the flower on the plant */
+.day.event-day {
+  background: var(--red);
+  color: #fff;
+}
+.day .num {
+  flex: none;
+  width: 20px; /* fixed, so "9" and "26" leave the chip the same width */
+  font: 600 13px/1 var(--font-dates);
+}
+.day .num small {
+  display: block;
+  margin-top: 1px;
+  font-size: 9px;
+}
+/* a post: phase colour, icon and title (cut off if it doesn't fit, the card below has it all) */
+.cal-chip {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+  padding: 2px 8px 2px 6px;
+  border: none;
+  border-radius: 6px;
+  font: 600 12.5px/1.15 var(--font-text);
+  text-align: left;
+  cursor: pointer;
+}
+.cal-chip span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.cal-chip svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.event-chip {
+  background: var(--cream);
+  color: var(--red);
+}
+.event-chip svg {
+  width: 26px;
+  height: 26px;
+}
+.cal-chip:hover,
+.cal-chip:focus-visible,
+.cal-chip.selected {
+  outline: 2px solid var(--navy);
+  outline-offset: 1px;
+}
+.event-chip:hover,
+.event-chip:focus-visible,
+.event-chip.selected {
+  outline-color: var(--cream);
+}
+
+/* info card below the calendar */
+.cal-info {
+  margin-top: 28px;
+}
+.cal-hint {
+  margin: 0;
+  opacity: 0.7;
+}
+.cal-card {
+  display: flex;
+  gap: 20px;
+  max-width: 640px;
+  padding: 22px;
+  border-radius: 22px;
+  background: #fff;
+}
+.cal-card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+}
+.cal-card-icon svg {
+  width: 48px;
+  height: 48px;
+}
+.cal-card h3 {
+  margin: 2px 0 4px;
+  font: 600 24px/1.1 var(--font-headings);
+}
+.cal-card p {
+  margin: 0;
+}
+.cal-card-meta {
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.cal-card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 10px !important;
+}
+.cal-card-links a {
+  color: inherit;
+  font-weight: 600;
+}
+
 /* settings button + dialog */
 .settings-btn {
   position: absolute;
@@ -606,6 +807,57 @@ footer {
     top: 16px;
     right: 68px;
     height: 44px;
+  }
+  /* calendar on phones: no phase column, posts only show their icon */
+  .cal-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .calendar-key {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    padding: 0;
+  }
+  .weeks {
+    grid-template-columns: 44px repeat(7, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .weeks > span:first-child,
+  .week-phase {
+    display: none;
+  }
+  .weekday {
+    padding: 0 2px 4px;
+    font-size: 11px;
+    text-align: center;
+  }
+  .week-date {
+    font-size: 11px;
+  }
+  .day {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 44px;
+    padding: 3px 1px;
+    border-radius: 6px;
+  }
+  .day .num {
+    width: auto;
+    font-size: 10px;
+    text-align: center;
+  }
+  .cal-chip {
+    flex: none;
+    padding: 1px;
+  }
+  .cal-chip span {
+    display: none;
+  }
+  .cal-chip svg {
+    width: 20px;
+    height: 20px;
   }
   .view-switch button {
     width: 36px;

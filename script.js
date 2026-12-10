@@ -97,7 +97,7 @@ const phases = [
     message: 'Save the date: Batizado in Zagreb, and every group in Europe is invited',
     audience: 'For capoeira groups all over Europe, in English',
     posts: [
-      { date: '12-01', type: 'Reel', title: 'Save the date', text: 'A ginga leaves flowing lines that form the date', channels: ['Instagram', 'TikTok', 'Facebook', 'Capoeira groups'], side: 1, len: 46, canva: 'https://canva.link/hbenn3iy4u2yly3' },
+      { date: '12-01', type: 'Post', title: 'Save the date', text: 'Post announcing the date', channels: ['Instagram', 'TikTok', 'Facebook', 'Capoeira groups'], side: 1, len: 46, canva: 'https://canva.link/hbenn3iy4u2yly3' },
       { date: '19-01', type: 'Carousel', title: 'What happens when you come to Zagreb', text: 'The weekend in 5 photos from past years', channels: ['Instagram', 'Facebook'], side: -1, len: 34, canva: '' },
       { date: '26-01', type: 'Post', title: 'Registration opens', text: "It's free, just sign up so we know how many are coming", channels: ['Instagram', 'Facebook', 'Capoeira groups'], side: 1, len: 46, canva: '' }
     ]
@@ -566,19 +566,137 @@ function drawVine() {
   if (typeof growVine === 'function') growVine();
 }
 
+// calendar view: a week-by-week planner, one row per week (Monday to Sunday),
+// the phase name sits in the week its phase starts, posting days get a chip with the post's icon and title
+const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+let calendarPosts = {};
+
+// the card below the calendar with everything about one post
+function showPostInfo(id) {
+  const post = calendarPosts[id];
+  if (!post) return;
+  const phase = post.phase;
+  const channels = (post.channels || []).map(c => `<i>${c}</i>`).join('');
+  const icon = post.type === 'Event'
+    ? `<svg viewBox="-15 -15 30 30">${drawBloom(0, 0, 10.5, 8, '#f2efe0', '#c2342a')}</svg>`
+    : smallIcon(post.type, phase.textColor);
+  const iconBg = post.type === 'Event' ? 'var(--red)' : phase.color;
+  const template = post.canva ? `<a href="${post.canva}" target="_blank" rel="noopener">Canva template</a>` : '';
+  const typeText = post.type === 'Event' ? '' : post.type + ': ';
+
+  document.getElementById('cal-info').innerHTML = `
+    <article class="cal-card">
+      <span class="cal-card-icon" style="background:${iconBg}">${icon}</span>
+      <div>
+        <p class="cal-card-meta"><time>${post.date}</time> · ${phase.name} phase</p>
+        <h3>${post.title}</h3>
+        <p>${typeText}${post.text}</p>
+        <span class="channels">${channels}</span>
+        <p class="cal-card-links">${template}<a href="#${post.id}" class="show-in-list">Show in list</a></p>
+      </div>
+    </article>`;
+
+  for (const chip of document.querySelectorAll('#calendar .selected')) chip.classList.remove('selected');
+  document.querySelector(`#calendar [data-post="${id}"]`).classList.add('selected');
+  document.getElementById('cal-info').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function drawCalendar() {
+  const plan = currentPlan();
+  const ev = eventInfo();
+  const first = dayNumber(settings.rolloutStart);
+  const last = dayNumber(settings.rolloutEnd);
+  const eventStart = dayNumber(settings.eventStart);
+  const eventEnd = dayNumber(settings.eventEnd);
+
+  // which phase a day is in (the last one that started before it)
+  function phaseOf(day) {
+    let home = plan[0];
+    for (const phase of plan) if (phase.start <= day) home = phase;
+    return home;
+  }
+
+  // everything the info card below the calendar needs, by id
+  calendarPosts = {
+    'post-event': { ...EVENT_POST, id: 'post-event', title: 'Batizado', date: `${ev.days} ${ev.month}`, phase: phaseOf(ev.middle) }
+  };
+
+  // posts by their day (with their phase, for the colours)
+  const postsByDay = {};
+  for (const phase of plan) {
+    for (const post of phase.posts) {
+      if (!postsByDay[post.day]) postsByDay[post.day] = [];
+      postsByDay[post.day].push({ ...post, phase });
+      calendarPosts[post.id] = { ...post, phase, date: prettyDay(post.day) };
+    }
+  }
+
+  // key on the left: phase colours + the event
+  let html = '<div class="cal-layout"><ul class="calendar-key">';
+  for (const phase of plan) html += `<li><i style="background:${phase.color}"></i>${phase.name}</li>`;
+  html += `<li><svg viewBox="-15 -15 30 30">${drawBloom(0, 0, 10.5, 8, '#c2342a', '#f2efe0')}</svg>Batizado</li></ul>`;
+
+  // weekdays without any post (or the event) get a narrow column, the ones with posts share the rest equally
+  // (so every post chip stays the same width), this follows the dates in the settings
+  const weekdayOf = day => (new Date(day * DAY).getUTCDay() + 6) % 7; // monday = 0
+  const usedWeekdays = new Set(Object.keys(postsByDay).map(day => weekdayOf(Number(day))));
+  usedWeekdays.add(weekdayOf(eventStart));
+  const columns = weekdayNames.map((w, i) => usedWeekdays.has(i) ? 'minmax(0, 1fr)' : 'minmax(0, 0.35fr)').join(' ');
+
+  // header row: empty corner over the phase + week columns, then the weekdays
+  html += `<div class="weeks" style="--days:${columns}"><span></span><span></span>`;
+  html += weekdayNames.map(w => `<span class="weekday">${w}</span>`).join('');
+
+  // from the Monday of the week the rollout starts in, until the week it ends in
+  for (let monday = first - (new Date(first * DAY).getUTCDay() + 6) % 7; monday <= last; monday += 7) {
+    const starting = plan.filter(phase => phase.start >= monday && phase.start < monday + 7);
+    html += `<span class="week-phase">${starting.map(p => `<b style="background:${p.color};color:${p.textColor}">${p.name}</b>`).join('')}</span>`;
+    html += `<span class="week-date">${prettyDay(monday)}</span>`;
+
+    for (let day = monday; day < monday + 7; day++) {
+      const date = new Date(day * DAY);
+      const num = date.getUTCDate();
+      // month name (small, under the number) on the 1st and on the first day of the rollout, so you always know where you are
+      const numText = num === 1 || day === first ? `${num}<small>${shortMonths[date.getUTCMonth()]}</small>` : num;
+      const isEvent = day >= eventStart && day <= eventEnd;
+
+      let chips = '';
+      if (day === eventStart) {
+        chips += `<button type="button" class="cal-chip event-chip" data-post="post-event" title="Batizado"><svg viewBox="-15 -15 30 30">${drawBloom(0, 0, 10.5, 8, '#c2342a', '#f2efe0')}</svg><span>Batizado</span></button>`;
+      }
+      for (const post of postsByDay[day] || []) {
+        chips += `<button type="button" class="cal-chip" data-post="${post.id}" style="background:${post.phase.color};color:${post.phase.textColor}" title="${post.type}: ${post.title}">${smallIcon(post.type, post.phase.textColor)}<span>${post.title}</span></button>`;
+      }
+
+      const classes = 'day' + (day < first || day > last ? ' outside' : '') + (isEvent ? ' event-day' : '');
+      html += `<div class="${classes}"><span class="num">${numText}</span>${chips}</div>`;
+    }
+  }
+  html += '</div></div><div class="cal-info" id="cal-info" aria-live="polite"><p class="cal-hint">Click a post to see the details</p></div>';
+  document.getElementById('calendar').innerHTML = html;
+}
+
+const viewButtons = document.querySelectorAll('.view-switch button');
+const inCalendar = () => document.body.classList.contains('calendar-view');
+
 function drawAll() {
   drawPhases();
+  drawCalendar();
+  // plant and vine can't measure themselves while the calendar is showing, setView draws them when switching back
+  if (inCalendar()) return;
   drawPlant();
   drawVine();
 }
 
 drawAll();
 window.addEventListener('resize', () => {
+  if (inCalendar()) return;
   drawPlant();
   drawVine();
 });
 // the list gets taller once the real fonts are there, so measure again
-if (document.fonts) document.fonts.ready.then(drawVine);
+if (document.fonts) document.fonts.ready.then(() => inCalendar() || drawVine());
 
 // then check the worker, and only redraw if someone changed the dates since this browser last looked
 if (online) {
@@ -718,13 +836,28 @@ settingsForm.addEventListener('submit', async (e) => {
   if (typeof animatePlant === 'function') animatePlant();
 });
 
-// view switch at the top: only moves the highlight for now, the views come later
-const viewButtons = document.querySelectorAll('.view-switch button');
-for (const button of viewButtons) {
-  button.addEventListener('click', () => {
-    for (const other of viewButtons) {
-      other.classList.toggle('active', other === button);
-      other.setAttribute('aria-pressed', other === button);
-    }
-  });
+// view switch at the top: list (plant + phases) or calendar
+function setView(view) {
+  document.body.classList.toggle('calendar-view', view === 'calendar');
+  for (const button of viewButtons) {
+    const on = button.dataset.view === view;
+    button.classList.toggle('active', on);
+    button.setAttribute('aria-pressed', on);
+  }
+  // the plant and the vine measure the page, which doesn't work while they're hidden, so draw them again
+  if (view === 'list') {
+    drawPlant();
+    drawVine();
+  }
 }
+for (const button of viewButtons) {
+  button.addEventListener('click', () => setView(button.dataset.view));
+}
+
+// calendar: clicking a day shows its post in the card below, "Show in list" jumps to it in the list
+const calendarBox = document.getElementById('calendar');
+calendarBox.addEventListener('click', e => {
+  const day = e.target.closest('[data-post]');
+  if (day) showPostInfo(day.dataset.post);
+  if (e.target.closest('.show-in-list')) setView('list');
+});
