@@ -10,7 +10,7 @@ const YEAR = 2027;
 
 // shared dates live in a cloudflare worker, so everyone sees the same ones
 // paste your worker's address here (Cloudflare dashboard > your worker > Visit)
-const API_URL = 'batizado-names.matthias-dahm25.workers.dev';   // like 'https://batizado-dates.yourname.workers.dev'
+const API_URL = 'https://batizado-names.matthias-dahm25.workers.dev';
 
 // default dates, used until the shared ones have loaded (or if the worker can't be reached)
 const DEFAULT_SETTINGS = {
@@ -439,6 +439,7 @@ function drawPlant() {
     if (b <= a) return;
     const pos = a * W;
     const size = (b - a) * W - 5;
+    if (size <= 0) return;
     svg += `<rect x="${pos}" y="${H - 42}" width="${size}" height="38" rx="19" fill="${phase.color}"/>`;
     if (size > 110) {
       svg += `<text x="${pos + size / 2}" y="${H - 18}" text-anchor="middle" style="fill:${phase.textColor}">${phase.month}: ${phase.name}</text>`;
