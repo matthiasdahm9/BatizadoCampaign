@@ -563,10 +563,13 @@ function addDays(date, days) {
   return new Date((dayNumber(date) + days) * DAY).toISOString().slice(0, 10);
 }
 
-// how many extra days the event has after its first day (remembered, so moving the start moves the whole event)
+// how many extra days the event had after its first day when the settings were opened
 let eventLength = 0;
+// true once the last day was picked by hand, from then on it stays where it was put
+let eventEndPicked = false;
 function rememberEventLength() {
   const form = settingsForm.elements;
+  eventEndPicked = false;
   if (form.eventStart.value && form.eventEnd.value && form.eventEnd.value >= form.eventStart.value) {
     eventLength = dayNumber(form.eventEnd.value) - dayNumber(form.eventStart.value);
   }
@@ -578,14 +581,19 @@ function moveRolloutEnd() {
   if (form.eventEnd.value) form.rolloutEnd.value = addDays(form.eventEnd.value, END_BUFFER);
 }
 
+// changing only the first day moves the whole event (it keeps its length).
+// if the last day was already picked by hand it stays, unless the event would end before it starts.
 // while typing a date the field is empty for a moment, those in between states get ignored
 settingsForm.elements.eventStart.addEventListener('change', e => {
+  const form = settingsForm.elements;
   if (!e.target.value) return;
-  settingsForm.elements.eventEnd.value = addDays(e.target.value, eventLength);
+  if (!eventEndPicked || !form.eventEnd.value || form.eventEnd.value < e.target.value) {
+    form.eventEnd.value = addDays(e.target.value, eventLength);
+  }
   moveRolloutEnd();
 });
 settingsForm.elements.eventEnd.addEventListener('change', () => {
-  rememberEventLength();
+  eventEndPicked = true;
   moveRolloutEnd();
 });
 
