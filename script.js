@@ -8,12 +8,11 @@
 // year of the dates in the content plan below
 const YEAR = 2027;
 
-// shared dates live in supabase, so everyone sees the same ones
-// paste these from supabase: Project Settings > API Keys (use the publishable / anon key, NEVER the secret one)
-const SUPABASE_URL = 'https://ijgfqeuiumyofgnkqlhd.supabase.co';   // like 'https://abcdefgh.supabase.co'
-const SUPABASE_KEY = 'sb_publishable__Nmrm6k6p8uDfayxqjQbag_8dPLYn6S';   // like 'sb_publishable_...' or the old 'eyJ...' anon key
+// shared dates live in a cloudflare worker, so everyone sees the same ones
+// paste your worker's address here (Cloudflare dashboard > your worker > Visit)
+const API_URL = 'batizado-names.matthias-dahm25.workers.dev';   // like 'https://batizado-dates.yourname.workers.dev'
 
-// default dates, used until the shared ones from supabase have loaded (or if supabase is down)
+// default dates, used until the shared ones have loaded (or if the worker can't be reached)
 const DEFAULT_SETTINGS = {
   rolloutStart: '2027-01-06',
   rolloutEnd: '2027-05-05',
@@ -31,7 +30,10 @@ function cleanSettings(data) {
   const out = {};
   for (const key in DEFAULT_SETTINGS) {
     const value = data[key];
-    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || isNaN(Date.parse(value))) return null;
+    // the round trip catches dates like 2027-02-30, which JS would quietly turn into 2 March
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const parsed = new Date(value);
+    if (isNaN(parsed) || parsed.toISOString().slice(0, 10) !== value) return null;
     out[key] = value;
   }
   return out;
@@ -51,35 +53,27 @@ function rememberSettings() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}
 }
 
-const online = SUPABASE_URL !== '' && SUPABASE_KEY !== '';
-
-function supabaseHeaders() {
-  const headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
-  // the old anon keys are JWTs and also need this header, the new publishable keys don't
-  if (SUPABASE_KEY.startsWith('eyJ')) headers.Authorization = 'Bearer ' + SUPABASE_KEY;
-  return headers;
-}
+const online = API_URL !== '';
 
 // get the shared dates (everyone can read them)
 async function fetchSharedSettings() {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/settings?id=eq.1&select=data`, { headers: supabaseHeaders() });
+  const res = await fetch(API_URL, { cache: 'no-store' });
   if (!res.ok) throw new Error('Could not load dates (' + res.status + ')');
-  const rows = await res.json();
-  return rows.length ? cleanSettings(rows[0].data) : null;
+  return cleanSettings(await res.json());
 }
 
-// save the shared dates (only works with the team password, checked inside supabase)
+// save the shared dates (only works with the team password, checked inside the worker)
 async function saveSharedSettings(password, values) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/save_settings`, {
+  const res = await fetch(API_URL, {
     method: 'POST',
-    headers: supabaseHeaders(),
-    body: JSON.stringify({ password, new_data: values })
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password, data: values })
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    const message = (body && body.message) || '';
-    if (message.includes('wrong password')) throw new Error('Wrong team password.');
-    if (message.includes('invalid dates')) throw new Error('Those dates do not work, check start and end.');
+    const error = (body && body.error) || '';
+    if (error === 'wrong password') throw new Error('Wrong team password.');
+    if (error === 'invalid dates') throw new Error('Those dates do not work, check start and end.');
     throw new Error('Could not save, try again in a moment.');
   }
   return cleanSettings(body);
@@ -582,7 +576,7 @@ window.addEventListener('resize', () => {
 // the list gets taller once the real fonts are there, so measure again
 if (document.fonts) document.fonts.ready.then(drawVine);
 
-// then check supabase, and only redraw if someone changed the dates since this browser last looked
+// then check the worker, and only redraw if someone changed the dates since this browser last looked
 if (online) {
   fetchSharedSettings()
     .then(shared => {
@@ -705,7 +699,7 @@ settingsForm.addEventListener('submit', async (e) => {
       saveButton.disabled = false;
     }
   } else {
-    // supabase not set up yet: only this browser sees the change
+    // worker not set up yet: only this browser sees the change
     settings = values;
   }
 
