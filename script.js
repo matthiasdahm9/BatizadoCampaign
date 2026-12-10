@@ -582,14 +582,11 @@ function moveRolloutEnd() {
 }
 
 // changing only the first day moves the whole event (it keeps its length).
-// if the last day was already picked by hand it stays, unless the event would end before it starts.
-// while typing a date the field is empty for a moment, those in between states get ignored
+// if the last day was picked by hand it never gets touched here: while typing, the first day
+// goes through half-finished dates (like 10 Apr before the month is typed), those must not move it
 settingsForm.elements.eventStart.addEventListener('change', e => {
-  const form = settingsForm.elements;
-  if (!e.target.value) return;
-  if (!eventEndPicked || !form.eventEnd.value || form.eventEnd.value < e.target.value) {
-    form.eventEnd.value = addDays(e.target.value, eventLength);
-  }
+  if (!e.target.value || eventEndPicked) return;
+  settingsForm.elements.eventEnd.value = addDays(e.target.value, eventLength);
   moveRolloutEnd();
 });
 settingsForm.elements.eventEnd.addEventListener('change', () => {
