@@ -108,9 +108,9 @@ const phases = [
     goal: 'Show it is worth the trip',
     audience: 'For teachers and groups all over Europe, in English',
     posts: [
-      { date: '02-02', type: 'Reel', title: 'Guest teacher 1', text: 'Name, one signature move, "See you in Zagreb"', side: -1, len: 34, canva: '' },
+      { date: '02-02', type: 'Reel', title: 'Guest teacher 1', text: 'Name, one signature move, "See you in Zagreb"', side: -1, len: 34, canva: 'https://canva.link/5aw3a4xtey4ehne' },
       { date: '09-02', type: 'Reel', title: 'Carnival Tuesday', text: 'The bateria playing, sound on', fixed: true, side: 1, len: 46, canva: '' },
-      { date: '16-02', type: 'Reel', title: 'Guest teacher 2', text: 'Same format, new move', side: -1, len: 34, canva: '' },
+      { date: '16-02', type: 'Reel', title: 'Guest teacher 2', text: 'Same format, new move', side: -1, len: 34, canva: 'https://canva.link/5aw3a4xtey4ehne' },
       { date: '19-02', type: 'Carousel', title: 'How to convince your group', text: 'Free entry, travel times, where to sleep', side: 1, len: 46, canva: '' }
     ]
   },
@@ -123,7 +123,7 @@ const phases = [
     goal: 'Get people to join in',
     audience: 'For capoeiristas all over Europe, in English',
     posts: [
-      { date: '02-03', type: 'Reel', title: 'Guest teacher 3', text: 'Same format, new move', side: -1, len: 34, canva: '' },
+      { date: '02-03', type: 'Reel', title: 'Guest teacher 3', text: 'Same format, new move', side: -1, len: 34, canva: 'https://canva.link/5aw3a4xtey4ehne' },
       { date: '08-03', type: 'Carousel', title: "Women's Day", text: 'Women of Amazonas, one quote each', fixed: true, side: 1, len: 46, canva: '' },
       { date: '16-03', type: 'Carousel', title: "A capoeirista's guide to Zagreb", text: 'Food, trams, places for a street roda', side: -1, len: 34, canva: '' },
       { date: '19-03', type: 'Reel', title: 'Flow challenge', text: 'Film one move, tag the next group', side: 1, len: 46, canva: '' },
