@@ -124,11 +124,6 @@ h1 {
   font: 700 15px var(--font-timeline);
   fill: var(--navy);
 }
-.note {
-  font-size: 15px;
-  margin: 10px 0 0;
-}
-
 /* phases */
 .phase {
   display: grid;
