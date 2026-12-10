@@ -573,6 +573,69 @@ footer {
 .view-switch button.active img {
   filter: none;
 }
+/* edit button, left of the view switch, cream when editing is on */
+.edit-btn {
+  position: absolute;
+  top: 20px;
+  right: 176px;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 4px solid var(--navy);
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--cream);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.edit-btn svg {
+  width: 22px;
+  height: 22px;
+}
+.edit-btn[aria-pressed="true"] {
+  background: var(--cream);
+  color: var(--navy);
+}
+.edit-status {
+  position: absolute;
+  top: 76px;
+  right: 20px;
+  z-index: 10;
+  max-width: 320px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: var(--navy);
+  color: var(--cream);
+  font-size: 14px;
+}
+.edit-status.error {
+  background: var(--red);
+  color: #fff;
+}
+.edit-status[hidden] {
+  display: none;
+}
+/* editable titles and texts get a dashed underline, and a white box while typing */
+.editing [data-field] {
+  border-radius: 4px;
+  outline: none;
+  text-decoration: underline dashed rgba(46, 51, 61, 0.45);
+  text-underline-offset: 4px;
+  cursor: text;
+}
+.editing [data-field]:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+.editing [data-field]:focus {
+  background: #fff;
+  text-decoration: none;
+  box-shadow: 0 0 0 2px var(--navy);
+}
+
 /* text only for screen readers */
 .sr-only {
   position: absolute;
@@ -583,7 +646,7 @@ footer {
   white-space: nowrap;
 }
 
-#settings {
+.dialog {
   width: min(420px, calc(100% - 32px));
   padding: 28px;
   border: none;
@@ -592,13 +655,13 @@ footer {
   color: var(--navy);
   font: inherit;
 }
-#settings::backdrop {
+.dialog::backdrop {
   background: rgba(46, 51, 61, 0.5);
 }
-#settings h2 {
+.dialog h2 {
   font-size: 32px;
 }
-#settings fieldset {
+.dialog fieldset {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
@@ -606,16 +669,16 @@ footer {
   padding: 0;
   border: none;
 }
-#settings legend {
+.dialog legend {
   font-weight: 700;
   margin-bottom: 8px;
 }
-#settings label {
+.dialog label {
   display: grid;
   gap: 4px;
   font-size: 15px;
 }
-#settings input {
+.dialog input {
   font: inherit;
   padding: 8px 10px;
   border: 2px solid var(--navy);
@@ -745,7 +808,7 @@ footer {
   }
   header.wrap {
     padding-top: 20px;
-    padding-right: 170px; /* room for the view switch and the settings button */
+    padding-right: 220px; /* room for the edit button, the view switch and the settings button */
   }
   header img {
     width: 100%;
@@ -846,6 +909,12 @@ footer {
     right: 68px;
     height: 44px;
   }
+  .edit-btn {
+    top: 16px;
+    right: 164px;
+    width: 44px;
+    height: 44px;
+  }
   /* calendar on phones: no phase column, posts only show their icon */
   .cal-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -904,14 +973,14 @@ footer {
     width: 36px;
     height: 36px;
   }
-  #settings {
+  .dialog {
     padding: 22px;
   }
 }
 
 /* small phones: date fields under each other */
 @media (max-width: 420px) {
-  #settings fieldset {
+  .dialog fieldset {
     grid-template-columns: minmax(0, 1fr);
   }
   .settings-buttons button {

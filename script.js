@@ -36,7 +36,7 @@ function cleanSettings(data) {
     // the round trip catches dates like 2027-02-30, which JS would quietly turn into 2 March
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
     const parsed = new Date(value);
-    if (isNaN(parsed) || parsed.toISOString().slice(0, 10) !== value) return null;
+    if (isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) return null;
     out[key] = value;
   }
   return out;
@@ -58,28 +58,71 @@ function rememberSettings() {
 
 const online = API_URL !== '';
 
-// get the shared dates (everyone can read them)
-async function fetchSharedSettings() {
+// get the shared dates and edited texts (everyone can read them)
+async function fetchShared() {
   const res = await fetch(API_URL, { cache: 'no-store' });
   if (!res.ok) throw new Error('Could not load dates (' + res.status + ')');
-  return cleanSettings(await res.json());
+  return res.json();
 }
 
-// save the shared dates (only works with the team password, checked inside the worker)
-async function saveSharedSettings(password, values) {
+// sends something to the worker with the team password, returns what it answers (dates + edits)
+async function postShared(body) {
   const res = await fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ password, data: values })
+    body: JSON.stringify(body)
   });
-  const body = await res.json().catch(() => null);
+  const answer = await res.json().catch(() => null);
   if (!res.ok) {
-    const error = (body && body.error) || '';
+    const error = (answer && answer.error) || '';
     if (error === 'wrong password') throw new Error('Wrong team password.');
     if (error === 'invalid dates') throw new Error('Those dates do not work, check start and end.');
     throw new Error('Could not save, try again in a moment.');
   }
-  return cleanSettings(body);
+  return answer;
+}
+
+// save the shared dates (only works with the team password, checked inside the worker)
+async function saveSharedSettings(password, values) {
+  const answer = await postShared({ password, data: values });
+  if (answer && answer.edits) setEdits(answer.edits);
+  return cleanSettings(answer);
+}
+
+// texts changed with the edit button (pencil, top right), by post id: { 'post-0-1': { title, text } }.
+// they're shared through the worker like the dates, the browser keeps a copy so the page draws right away
+const EDITS_KEY = 'batizadoEdits';
+
+// only { 'post-1-2': { title: '...', text: '...' } }, anything else gets dropped
+function cleanEdits(data) {
+  const out = {};
+  if (!data || typeof data !== 'object') return out;
+  for (const id in data) {
+    if (!/^post-\d+-\d+$/.test(id) || !data[id] || typeof data[id] !== 'object') continue;
+    const change = {};
+    for (const key of ['title', 'text']) {
+      if (typeof data[id][key] === 'string' && data[id][key].trim()) change[key] = data[id][key];
+    }
+    if (Object.keys(change).length) out[id] = change;
+  }
+  return out;
+}
+
+let edits = {};
+try { edits = cleanEdits(JSON.parse(localStorage.getItem(EDITS_KEY))); } catch {}
+
+// takes the edits from the worker, true if they're different from what the page shows
+function setEdits(data) {
+  const fresh = cleanEdits(data);
+  const changed = JSON.stringify(fresh) !== JSON.stringify(edits);
+  edits = fresh;
+  try { localStorage.setItem(EDITS_KEY, JSON.stringify(edits)); } catch {}
+  return changed;
+}
+
+// typed text goes into the page as text, never as html
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
 // the batizado itself, its date comes from the settings
@@ -213,7 +256,8 @@ function currentPlan() {
   const plan = phases.map((phase, p) => {
     const posts = [];
     phase.posts.forEach((post, i) => {
-      const item = { ...post, id: `post-${p}-${i}` };
+      const id = `post-${p}-${i}`;
+      const item = { ...post, ...edits[id], id };
       if (post.fixed) holidays.push({ ...item, day: dayNumber(post.date) });
       else posts.push({ ...item, day: remapDay(dayNumber(post.date)), color: phase.color });
     });
@@ -358,8 +402,10 @@ function drawPhases() {
       const isEvent = post.type === 'Event';
       const id = isEvent ? 'post-event' : post.id;
       const dateText = isEvent ? ev.days : prettyDay(post.day);
-      const title = isEvent ? 'Batizado, ' + ev.long : post.title;
-      const typeText = isEvent ? '' : post.type + ': ';
+      // title and text are marked with data-field, so the edit mode can make them editable
+      const title = isEvent ? 'Batizado, ' + ev.long : escapeHtml(post.title);
+      const titleHtml = isEvent ? `<b>${title}</b>` : `<b data-post-id="${id}" data-field="title">${title}</b>`;
+      const textHtml = isEvent ? post.text : `${post.type}: <span data-post-id="${id}" data-field="text">${escapeHtml(post.text)}</span>`;
       // template icon, opens the Canva page in a new tab
       const template = post.canva
         ? `<a class="template-link" href="${post.canva}" target="_blank" rel="noopener" title="Open the template in Canva" aria-label="Canva template: ${title}"><img src="icons/template.svg" alt=""></a>`
@@ -370,7 +416,7 @@ function drawPhases() {
       listHtml += `<li id="${id}" data-type="${post.type}" data-color="${phase.color}" data-side="${post.side || 0}" data-len="${post.len || 0}">
         ${smallIcon(post.type, phase.color)}
         <time>${dateText}</time>
-        <span><b>${title}</b>${typeText}${post.text}<span class="channels">${channels}</span></span>
+        <span>${titleHtml}${textHtml}<span class="channels">${channels}</span></span>
         ${template}
       </li>`;
     }
@@ -390,6 +436,7 @@ function drawPhases() {
       </section>`;
   }
   document.getElementById('phases').innerHTML = phasesHtml;
+  applyEditMode();
 
   document.getElementById('event-line').textContent =
     `${ev.count} Day Event | ${ev.long} | Zagreb, Croatia`;
@@ -587,21 +634,24 @@ function showPostInfo(id) {
   const template = post.canva
     ? `<a class="cal-template" href="${post.canva}" target="_blank" rel="noopener" title="Open the template in Canva"><img src="icons/template.svg" alt="">Canva template</a>`
     : '';
-  const typeText = post.type === 'Event' ? '' : post.type + ': ';
+  const isEvent = post.type === 'Event';
+  const titleHtml = isEvent ? post.title : `<span data-post-id="${id}" data-field="title">${escapeHtml(post.title)}</span>`;
+  const textHtml = isEvent ? post.text : `${post.type}: <span data-post-id="${id}" data-field="text">${escapeHtml(post.text)}</span>`;
 
   document.getElementById('cal-info').innerHTML = `
     <article class="cal-card">
       <span class="cal-card-icon" style="background:${iconBg}">${icon}</span>
       <div>
         <p class="cal-card-meta"><time>${post.date}</time> · ${phase.name} phase</p>
-        <h3>${post.title}</h3>
-        <p>${typeText}${post.text}</p>
+        <h3>${titleHtml}</h3>
+        <p>${textHtml}</p>
         <span class="channels">${channels}</span>
         <p class="cal-card-links"><a href="#${post.id}" class="show-in-list">Show in list</a></p>
       </div>
       ${template}
     </article>`;
 
+  applyEditMode();
   for (const chip of document.querySelectorAll('#calendar .selected')) chip.classList.remove('selected');
   document.querySelector(`#calendar [data-post="${id}"]`).classList.add('selected');
   document.getElementById('cal-info').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -671,7 +721,7 @@ function drawCalendar() {
         chips += `<button type="button" class="cal-chip event-chip" data-post="post-event" title="Batizado"><svg viewBox="-15 -15 30 30">${drawBloom(0, 0, 10.5, 8, '#c2342a', '#f2efe0')}</svg><span>Batizado</span></button>`;
       }
       for (const post of postsByDay[day] || []) {
-        chips += `<button type="button" class="cal-chip" data-post="${post.id}" style="--chip:${post.phase.color};color:${post.phase.textColor}" title="${post.type}: ${post.title}">${smallIcon(post.type, post.phase.textColor)}<span>${post.title}</span></button>`;
+        chips += `<button type="button" class="cal-chip" data-post="${post.id}" style="--chip:${post.phase.color};color:${post.phase.textColor}" title="${post.type}: ${escapeHtml(post.title)}">${smallIcon(post.type, post.phase.textColor)}<span>${escapeHtml(post.title)}</span></button>`;
       }
 
       const classes = 'day' + (day < first || day > last ? ' outside' : '') + (isEvent ? ' event-day' : '');
@@ -719,13 +769,18 @@ if (document.fonts) document.fonts.ready.then(() => {
 
 // then check the worker, and only redraw if someone changed the dates since this browser last looked
 if (online) {
-  fetchSharedSettings()
-    .then(shared => {
-      if (!shared || JSON.stringify(shared) === JSON.stringify(settings)) return;
-      settings = shared;
-      rememberSettings();
+  fetchShared()
+    .then(answer => {
+      const editsChanged = setEdits(answer && answer.edits);
+      const shared = cleanSettings(answer);
+      const datesChanged = shared && JSON.stringify(shared) !== JSON.stringify(settings);
+      if (datesChanged) {
+        settings = shared;
+        rememberSettings();
+      }
+      if (!datesChanged && !editsChanged) return;
       drawAll();
-      if (typeof animatePlant === 'function') animatePlant();
+      if (datesChanged && typeof animatePlant === 'function') animatePlant();
     })
     .catch(err => console.warn(err.message + ', showing the last known dates'));
 }
@@ -879,4 +934,170 @@ calendarBox.addEventListener('click', e => {
   const day = e.target.closest('[data-post]');
   if (day) showPostInfo(day.dataset.post);
   if (e.target.closest('.show-in-list')) setView('list');
+});
+
+// edit mode (pencil button next to the view switch): post titles and texts can be typed over.
+// every change goes to the worker (team password needed, like the dates), an empty field goes back to the original text
+const editButton = document.getElementById('edit-btn');
+const editStatus = document.getElementById('edit-status');
+const passwordDialog = document.getElementById('password-dialog');
+const passwordForm = document.getElementById('password-form');
+const passwordError = document.getElementById('password-error');
+const isEditing = () => document.body.classList.contains('editing');
+
+function applyEditMode() {
+  // (runs on the first draw too, before the consts above exist, so it checks the body class itself)
+  const on = document.body.classList.contains('editing');
+  // plaintext-only = no bold/links etc. when pasting
+  for (const field of document.querySelectorAll('[data-field]')) {
+    if (on) {
+      field.setAttribute('contenteditable', 'plaintext-only');
+      field.setAttribute('spellcheck', 'true');
+    } else {
+      field.removeAttribute('contenteditable');
+    }
+  }
+}
+
+// little message under the buttons: "Saving...", "Saved", or what went wrong
+let statusTimer;
+function showStatus(text, isError = false) {
+  clearTimeout(statusTimer);
+  editStatus.textContent = text;
+  editStatus.classList.toggle('error', isError);
+  editStatus.hidden = !text;
+  if (text && !isError) statusTimer = setTimeout(() => { editStatus.hidden = true; }, 2000);
+}
+
+function setEditing(on) {
+  document.body.classList.toggle('editing', on);
+  editButton.setAttribute('aria-pressed', on);
+  editButton.title = on ? 'Stop editing' : 'Edit posts';
+  if (!on && document.activeElement.closest('[data-field]')) document.activeElement.blur();
+  applyEditMode();
+}
+
+// asks the worker if the password is right (an old worker without text saving answers with an error about dates)
+async function checkPassword(password) {
+  let answer;
+  try {
+    answer = await postShared({ password });
+  } catch (err) {
+    if (err.message === 'Wrong team password.') throw err;
+    answer = null;
+  }
+  if (!answer || !answer.ok) throw new Error('The worker does not save texts yet, update it with worker.js.');
+}
+
+const savedPassword = () => {
+  try { return sessionStorage.getItem('batizadoPassword') || ''; } catch { return ''; }
+};
+
+// turning editing on needs the team password (asked once per tab, the settings use the same one)
+editButton.addEventListener('click', async () => {
+  if (isEditing()) return setEditing(false);
+  if (!online) return setEditing(true);
+  const password = savedPassword();
+  if (password) {
+    try {
+      await checkPassword(password);
+      return setEditing(true);
+    } catch (err) {
+      if (err.message !== 'Wrong team password.') return showStatus(err.message, true);
+    }
+  }
+  passwordForm.reset();
+  passwordError.textContent = '';
+  passwordDialog.showModal();
+});
+
+document.getElementById('password-cancel').addEventListener('click', () => passwordDialog.close());
+
+passwordForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const password = passwordForm.elements.password.value;
+  if (!password) return;
+  passwordError.textContent = 'Checking...';
+  try {
+    await checkPassword(password);
+  } catch (err) {
+    passwordError.textContent = err.message;
+    return;
+  }
+  try { sessionStorage.setItem('batizadoPassword', password); } catch {}
+  passwordInput.value = password;
+  passwordDialog.close();
+  setEditing(true);
+});
+
+// the original title/text of a post, from the content plan at the top
+function originalPost(id) {
+  const [, p, i] = id.split('-');
+  return phases[p].posts[i];
+}
+
+// puts a post's title or text everywhere it shows up (list, calendar chip, calendar card)
+function showField(id, key, value) {
+  for (const field of document.querySelectorAll(`[data-post-id="${id}"][data-field="${key}"]`)) {
+    if (field.textContent !== value) field.textContent = value;
+  }
+  if (calendarPosts[id]) calendarPosts[id][key] = value;
+  if (key === 'title') {
+    const chip = document.querySelector(`#calendar [data-post="${id}"]`);
+    if (chip) {
+      chip.querySelector('span').textContent = value;
+      chip.title = `${calendarPosts[id].type}: ${value}`;
+    }
+  }
+  // longer or shorter text moves the posts in the list, so the vine's leaves have to follow
+  if (!inCalendar()) drawVine();
+}
+
+// enter = done (titles and texts are one line)
+document.addEventListener('keydown', e => {
+  const field = e.target.closest && e.target.closest('[data-field]');
+  if (field && e.key === 'Enter') {
+    e.preventDefault();
+    field.blur();
+  }
+});
+
+// save when leaving a field
+document.addEventListener('focusout', async e => {
+  const field = e.target.closest && e.target.closest('[data-field]');
+  if (!field) return;
+  const id = field.dataset.postId;
+  const key = field.dataset.field;
+  const original = originalPost(id)[key];
+  const before = (edits[id] && edits[id][key]) || original;
+  let value = field.textContent.replace(/\s+/g, ' ').trim().slice(0, 500);
+  if (!value) value = original;
+  showField(id, key, value);
+  if (value === before) return;
+
+  // show it right away, put it back if saving fails
+  const previous = edits;
+  const change = { ...edits[id] };
+  if (value === original) delete change[key];
+  else change[key] = value;
+  const next = { ...edits };
+  if (Object.keys(change).length) next[id] = change;
+  else delete next[id];
+  setEdits(next);
+
+  if (!online) return;
+  showStatus('Saving...');
+  try {
+    const answer = await postShared({ password: savedPassword(), edit: { id, key, value: value === original ? null : value } });
+    if (!answer || !answer.edits) throw new Error('The worker does not save texts yet, update it with worker.js.');
+    // the answer has everyone's edits, so changes from teammates show up too
+    // (not while someone is typing in another field, redrawing would throw them out of it)
+    if (setEdits(answer.edits) && !document.activeElement.closest('[data-field]')) drawAll();
+    showStatus('Saved');
+  } catch (err) {
+    setEdits(previous);
+    showField(id, key, before);
+    showStatus(err.message, true);
+    if (err.message === 'Wrong team password.') setEditing(false);
+  }
 });
