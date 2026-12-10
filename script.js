@@ -111,7 +111,7 @@ const phases = [
       { date: '02-02', type: 'Reel', title: 'Guest teacher 1', text: 'Name, one signature move, "See you in Zagreb"', side: -1, len: 34, canva: 'https://canva.link/5aw3a4xtey4ehne' },
       { date: '09-02', type: 'Reel', title: 'Carnival Tuesday', text: 'The bateria playing, sound on', fixed: true, side: 1, len: 46, canva: '' },
       { date: '16-02', type: 'Reel', title: 'Guest teacher 2', text: 'Same format, new move', side: -1, len: 34, canva: 'https://canva.link/5aw3a4xtey4ehne' },
-      { date: '19-02', type: 'Carousel', title: 'How to convince your group', text: 'Free entry, travel times, where to sleep', side: 1, len: 46, canva: '' }
+      { date: '19-02', type: 'Carousel', title: 'How to convince your group', text: 'Pricing, travel times, where to sleep', side: 1, len: 46, canva: '' }
     ]
   },
   {
