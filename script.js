@@ -213,18 +213,31 @@ function remapDay(day) {
 
 // the content plan with real day numbers for the current settings
 function currentPlan() {
+  const holidays = [];
   const plan = phases.map((phase, p) => {
-    const posts = phase.posts.map((post, i) => ({
-      ...post,
-      id: `post-${p}-${i}`,
-      color: phase.color,
-      day: post.fixed ? dayNumber(post.date) : remapDay(dayNumber(post.date))
-    }));
-    posts.sort((a, b) => a.day - b.day);
+    const posts = [];
+    phase.posts.forEach((post, i) => {
+      const item = { ...post, id: `post-${p}-${i}` };
+      if (post.fixed) holidays.push({ ...item, day: dayNumber(post.date) });
+      else posts.push({ ...item, day: remapDay(dayNumber(post.date)), color: phase.color });
+    });
     return { ...phase, start: remapDay(dayNumber(phase.start)), posts };
   });
+
+  // holidays keep their date: they only stay if they fall between rollout start and the event,
+  // and then go into the phase their date is in
+  const first = dayNumber(settings.rolloutStart);
+  const eventStart = dayNumber(settings.eventStart);
+  for (const post of holidays) {
+    if (post.day < first || post.day >= eventStart) continue;
+    let home = plan[0];
+    for (const phase of plan) if (phase.start <= post.day) home = phase;
+    home.posts.push({ ...post, color: home.color });
+  }
+
   // the month name of a phase = the month its middle falls in
   plan.forEach((phase, i) => {
+    phase.posts.sort((a, b) => a.day - b.day);
     const end = i < plan.length - 1 ? plan[i + 1].start : dayNumber(settings.rolloutEnd);
     phase.month = longMonths[new Date(Math.round((phase.start + end) / 2) * DAY).getUTCMonth()];
   });
@@ -312,20 +325,19 @@ function smallIcon(type, color) {
 
 // legend + phase lists 
 
-function countType(type) {
-  return phases.flatMap(phase => phase.posts).filter(p => p.type === type).length;
-}
-
 const legend = [['Reel', 'Reels'], ['Carousel', 'carousels'], ['Post', 'single posts']];
-let keyHtml = '';
-for (const [type, label] of legend) {
-  keyHtml += `<li>${smallIcon(type, '#2e333d')}${countType(type)} ${label}</li>`;
-}
-document.getElementById('key').innerHTML = keyHtml;
 
 function drawPhases() {
   const ev = eventInfo();
   const plan = currentPlan();
+
+  // the counts change when holiday posts drop out
+  const allPosts = plan.flatMap(phase => phase.posts);
+  let keyHtml = '';
+  for (const [type, label] of legend) {
+    keyHtml += `<li>${smallIcon(type, '#2e333d')}${allPosts.filter(p => p.type === type).length} ${label}</li>`;
+  }
+  document.getElementById('key').innerHTML = keyHtml;
 
   // the event goes into the phase it falls in (last phase that started before it)
   let eventPhase = plan[0];
@@ -534,6 +546,7 @@ const settingsError = document.getElementById('settings-error');
 function fillSettingsForm(values) {
   for (const key in DEFAULT_SETTINGS) settingsForm.elements[key].value = values[key];
   settingsError.textContent = '';
+  rememberEventLength();
 }
 
 document.getElementById('settings-btn').addEventListener('click', () => {
@@ -550,22 +563,30 @@ function addDays(date, days) {
   return new Date((dayNumber(date) + days) * DAY).toISOString().slice(0, 10);
 }
 
-// moving the first event day moves the whole event (it keeps its length)
-let lastEventStart = '';
-settingsForm.elements.eventStart.addEventListener('focus', e => { lastEventStart = e.target.value; });
-settingsForm.elements.eventStart.addEventListener('change', e => {
+// how many extra days the event has after its first day (remembered, so moving the start moves the whole event)
+let eventLength = 0;
+function rememberEventLength() {
   const form = settingsForm.elements;
-  if (lastEventStart && form.eventEnd.value && e.target.value) {
-    const shift = dayNumber(e.target.value) - dayNumber(lastEventStart);
-    form.eventEnd.value = addDays(form.eventEnd.value, shift);
-    form.eventEnd.dispatchEvent(new Event('change'));
+  if (form.eventStart.value && form.eventEnd.value && form.eventEnd.value >= form.eventStart.value) {
+    eventLength = dayNumber(form.eventEnd.value) - dayNumber(form.eventStart.value);
   }
-  lastEventStart = e.target.value;
-});
+}
 
 // the campaign always ends END_BUFFER days after the event (time for aftermovie + new cordas)
-settingsForm.elements.eventEnd.addEventListener('change', e => {
-  if (e.target.value) settingsForm.elements.rolloutEnd.value = addDays(e.target.value, END_BUFFER);
+function moveRolloutEnd() {
+  const form = settingsForm.elements;
+  if (form.eventEnd.value) form.rolloutEnd.value = addDays(form.eventEnd.value, END_BUFFER);
+}
+
+// while typing a date the field is empty for a moment, those in between states get ignored
+settingsForm.elements.eventStart.addEventListener('change', e => {
+  if (!e.target.value) return;
+  settingsForm.elements.eventEnd.value = addDays(e.target.value, eventLength);
+  moveRolloutEnd();
+});
+settingsForm.elements.eventEnd.addEventListener('change', () => {
+  rememberEventLength();
+  moveRolloutEnd();
 });
 
 const saveButton = settingsForm.querySelector('button[type="submit"]');
@@ -586,6 +607,10 @@ settingsForm.addEventListener('submit', async (e) => {
   }
   if (values.eventEnd < values.eventStart) {
     settingsError.textContent = 'The event can not end before it starts.';
+    return;
+  }
+  if (values.eventStart <= values.rolloutStart) {
+    settingsError.textContent = 'The event has to start after the rollout starts.';
     return;
   }
   if (values.rolloutEnd < addDays(values.eventEnd, END_BUFFER)) {
