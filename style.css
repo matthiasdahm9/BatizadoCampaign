@@ -156,7 +156,7 @@ h1 {
 }
 .posts li {
   display: grid;
-  grid-template-columns: 40px 5.6em minmax(0, 1fr);
+  grid-template-columns: 40px 5.6em minmax(0, 1fr) 28px;
   gap: 0 14px;
   align-items: center;
   padding: 11px 12px;
@@ -176,6 +176,20 @@ h1 {
 }
 .posts b {
   display: block;
+}
+/* template icon, links to the post's Canva template */
+.template-link {
+  display: block;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+.template-link:hover,
+.template-link:focus-visible {
+  opacity: 1;
+}
+.template-link img {
+  display: block;
+  width: 100%;
 }
 
 /* bottom stuff */
@@ -467,7 +481,7 @@ footer {
     align-self: flex-start;
   }
   .posts li {
-    grid-template-columns: 32px 4.2em minmax(0, 1fr);
+    grid-template-columns: 32px 4.2em minmax(0, 1fr) 24px;
     gap: 0 10px;
     padding: 10px 8px;
     align-items: start;

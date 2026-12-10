@@ -4,6 +4,7 @@
 // the dates are written for the default rollout/event dates (DEFAULT_SETTINGS),
 // if those get changed in the settings every post moves along with them (see remapDay)
 // fixed: true = holiday, keeps its date no matter what
+// canva: link to the post's template in Canva, shows a template icon next to the post (empty = no icon)
 
 // year of the dates in the content plan below
 const YEAR = 2027;
@@ -93,9 +94,9 @@ const phases = [
     goal: 'Get noticed',
     audience: 'For capoeira groups all over Europe, in English',
     posts: [
-      { date: '12-01', type: 'Reel', title: 'Save the date', text: 'A ginga leaves flowing lines that form the date', side: 1, len: 46 },
-      { date: '19-01', type: 'Carousel', title: 'What happens when you come to Zagreb', text: 'The weekend in 5 photos from past years', side: -1, len: 34 },
-      { date: '26-01', type: 'Post', title: 'Registration opens', text: "It's free, just sign up so we know how many are coming", side: 1, len: 46 }
+      { date: '12-01', type: 'Reel', title: 'Save the date', text: 'A ginga leaves flowing lines that form the date', side: 1, len: 46, canva: '' },
+      { date: '19-01', type: 'Carousel', title: 'What happens when you come to Zagreb', text: 'The weekend in 5 photos from past years', side: -1, len: 34, canva: '' },
+      { date: '26-01', type: 'Post', title: 'Registration opens', text: "It's free, just sign up so we know how many are coming", side: 1, len: 46, canva: '' }
     ]
   },
   {
@@ -107,10 +108,10 @@ const phases = [
     goal: 'Show it is worth the trip',
     audience: 'For teachers and groups all over Europe, in English',
     posts: [
-      { date: '02-02', type: 'Reel', title: 'Guest teacher 1', text: 'Name, one signature move, "See you in Zagreb"', side: -1, len: 34 },
-      { date: '09-02', type: 'Reel', title: 'Carnival Tuesday', text: 'The bateria playing, sound on', fixed: true, side: 1, len: 46 },
-      { date: '16-02', type: 'Reel', title: 'Guest teacher 2', text: 'Same format, new move', side: -1, len: 34 },
-      { date: '19-02', type: 'Carousel', title: 'How to convince your group', text: 'Free entry, travel times, where to sleep', side: 1, len: 46 }
+      { date: '02-02', type: 'Reel', title: 'Guest teacher 1', text: 'Name, one signature move, "See you in Zagreb"', side: -1, len: 34, canva: '' },
+      { date: '09-02', type: 'Reel', title: 'Carnival Tuesday', text: 'The bateria playing, sound on', fixed: true, side: 1, len: 46, canva: '' },
+      { date: '16-02', type: 'Reel', title: 'Guest teacher 2', text: 'Same format, new move', side: -1, len: 34, canva: '' },
+      { date: '19-02', type: 'Carousel', title: 'How to convince your group', text: 'Free entry, travel times, where to sleep', side: 1, len: 46, canva: '' }
     ]
   },
   {
@@ -122,12 +123,12 @@ const phases = [
     goal: 'Get people to join in',
     audience: 'For capoeiristas all over Europe, in English',
     posts: [
-      { date: '02-03', type: 'Reel', title: 'Guest teacher 3', text: 'Same format, new move', side: -1, len: 34 },
-      { date: '08-03', type: 'Carousel', title: "Women's Day", text: 'Women of Amazonas, one quote each', fixed: true, side: 1, len: 46 },
-      { date: '16-03', type: 'Carousel', title: "A capoeirista's guide to Zagreb", text: 'Food, trams, places for a street roda', side: -1, len: 34 },
-      { date: '19-03', type: 'Reel', title: 'Flow challenge', text: 'Film one move, tag the next group', side: 1, len: 46 },
-      { date: '23-03', type: 'Post', title: "Who's coming", text: 'Map of registered groups, all tagged', side: -1, len: 34 },
-      { date: '30-03', type: 'Reel', title: 'Best of the challenge', text: 'The best clips cut together', side: 1, len: 46 }
+      { date: '02-03', type: 'Reel', title: 'Guest teacher 3', text: 'Same format, new move', side: -1, len: 34, canva: '' },
+      { date: '08-03', type: 'Carousel', title: "Women's Day", text: 'Women of Amazonas, one quote each', fixed: true, side: 1, len: 46, canva: '' },
+      { date: '16-03', type: 'Carousel', title: "A capoeirista's guide to Zagreb", text: 'Food, trams, places for a street roda', side: -1, len: 34, canva: '' },
+      { date: '19-03', type: 'Reel', title: 'Flow challenge', text: 'Film one move, tag the next group', side: 1, len: 46, canva: '' },
+      { date: '23-03', type: 'Post', title: "Who's coming", text: 'Map of registered groups, all tagged', side: -1, len: 34, canva: '' },
+      { date: '30-03', type: 'Reel', title: 'Best of the challenge', text: 'The best clips cut together', side: 1, len: 46, canva: '' }
     ]
   },
   {
@@ -139,13 +140,13 @@ const phases = [
     goal: 'Get everyone there',
     audience: 'For everyone who signed up, plus their families for the batizado itself, in English + Croatian',
     posts: [
-      { date: '06-04', type: 'Carousel', title: 'Bring your family', text: 'The batizado ceremony is the one part guests can watch, in Croatian', side: -1, len: 34 },
-      { date: '09-04', type: 'Reel', title: 'My first corda', text: 'Portrait of someone about to get theirs', side: 1, len: 46 },
-      { date: '13-04', type: 'Carousel', title: 'Full programme', text: 'Workshops, rodas, venue and times', side: -1, len: 34 },
-      { date: '16-04', type: 'Post', title: 'Last day to register', text: 'One clear call to action', side: -1, len: 72 },
-      { date: '20-04', type: 'Carousel', title: 'Packing list', text: 'What to bring and how to get there', side: -1, len: 34 },
-      { date: '27-04', type: 'Reel', title: 'Aftermovie', text: 'The weekend in one minute, plus thank you', side: 1, len: 34 },
-      { date: '30-04', type: 'Carousel', title: 'New cordas', text: 'Everyone who graduated, and "See you in 2028"', side: -1, len: 72 }
+      { date: '06-04', type: 'Carousel', title: 'Bring your family', text: 'The batizado ceremony is the one part guests can watch, in Croatian', side: -1, len: 34, canva: '' },
+      { date: '09-04', type: 'Reel', title: 'My first corda', text: 'Portrait of someone about to get theirs', side: 1, len: 46, canva: '' },
+      { date: '13-04', type: 'Carousel', title: 'Full programme', text: 'Workshops, rodas, venue and times', side: -1, len: 34, canva: '' },
+      { date: '16-04', type: 'Post', title: 'Last day to register', text: 'One clear call to action', side: -1, len: 72, canva: '' },
+      { date: '20-04', type: 'Carousel', title: 'Packing list', text: 'What to bring and how to get there', side: -1, len: 34, canva: '' },
+      { date: '27-04', type: 'Reel', title: 'Aftermovie', text: 'The weekend in one minute, plus thank you', side: 1, len: 34, canva: '' },
+      { date: '30-04', type: 'Carousel', title: 'New cordas', text: 'Everyone who graduated, and "See you in 2028"', side: -1, len: 72, canva: '' }
     ]
   }
 ];
@@ -347,11 +348,16 @@ function drawPhases() {
       const dateText = isEvent ? ev.days : prettyDay(post.day);
       const title = isEvent ? 'Batizado, ' + ev.long : post.title;
       const typeText = isEvent ? '' : post.type + ': ';
+      // template icon, opens the Canva page in a new tab
+      const template = post.canva
+        ? `<a class="template-link" href="${post.canva}" target="_blank" rel="noopener" title="Open the template in Canva" aria-label="Canva template: ${title}"><img src="template.svg" alt=""></a>`
+        : '';
       // the data- bits are for the vine on desktop
       listHtml += `<li id="${id}" data-type="${post.type}" data-color="${phase.color}" data-side="${post.side || 0}" data-len="${post.len || 0}">
         ${smallIcon(post.type, phase.color)}
         <time>${dateText}</time>
         <span><b>${title}</b>${typeText}${post.text}</span>
+        ${template}
       </li>`;
     }
 
