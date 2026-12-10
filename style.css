@@ -599,6 +599,38 @@ footer {
   background: var(--cream);
   color: var(--navy);
 }
+/* post dates: in edit mode an invisible date picker sits on top of the date, clicking the date opens it */
+.post-date {
+  position: relative;
+}
+.date-edit {
+  display: none;
+}
+.editing .date-edit {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  cursor: pointer;
+}
+.editing .post-date time {
+  border-radius: 4px;
+  text-decoration: underline dashed rgba(46, 51, 61, 0.45);
+  text-underline-offset: 4px;
+}
+.editing .post-date:hover time,
+.editing .post-date:focus-within time {
+  background: rgba(255, 255, 255, 0.7);
+}
+.editing .post-date:focus-within time {
+  box-shadow: 0 0 0 2px var(--navy);
+}
+
 .edit-status {
   position: absolute;
   top: 76px;

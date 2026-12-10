@@ -77,6 +77,7 @@ async function postShared(body) {
     const error = (answer && answer.error) || '';
     if (error === 'wrong password') throw new Error('Wrong team password.');
     if (error === 'invalid dates') throw new Error('Those dates do not work, check start and end.');
+    if (error === 'no password set up') throw new Error('No team password is set up in Cloudflare (EDIT_PASSWORD).');
     throw new Error('Could not save, try again in a moment.');
   }
   return answer;
@@ -103,6 +104,7 @@ function cleanEdits(data) {
     for (const key of ['title', 'text']) {
       if (typeof data[id][key] === 'string' && data[id][key].trim()) change[key] = data[id][key];
     }
+    if (typeof data[id].date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data[id].date)) change.date = data[id].date;
     if (Object.keys(change).length) out[id] = change;
   }
   return out;
@@ -229,6 +231,16 @@ function prettyDay(day) {
   return d.getUTCDate() + ' ' + shortMonths[d.getUTCMonth()];
 }
 
+// day number -> '2027-03-16' (for the date pickers)
+function isoDay(day) {
+  return new Date(day * DAY).toISOString().slice(0, 10);
+}
+
+// the date picker that sits on top of a post's date in edit mode (only shows up while editing)
+function dateEditor(id, day, title) {
+  return `<input type="date" class="date-edit" data-date-post="${id}" value="${isoDay(day)}" min="${settings.rolloutStart}" max="${settings.rolloutEnd}" aria-label="Date of ${title}">`;
+}
+
 // moves a date from the default timeline onto the current one, like stretching a rubber band:
 // before the event everything stretches between rollout start and event start,
 // during the event between event start and end, after it between event end and rollout end.
@@ -252,28 +264,37 @@ function remapDay(day) {
 
 // the content plan with real day numbers for the current settings
 function currentPlan() {
+  const first = dayNumber(settings.rolloutStart);
+  const last = dayNumber(settings.rolloutEnd);
+  const eventStart = dayNumber(settings.eventStart);
   const holidays = [];
+  const moved = [];
   const plan = phases.map((phase, p) => {
     const posts = [];
     phase.posts.forEach((post, i) => {
       const id = `post-${p}-${i}`;
-      const item = { ...post, ...edits[id], id };
-      if (post.fixed) holidays.push({ ...item, day: dayNumber(post.date) });
+      // a date picked in edit mode ('2027-03-04') wins, as long as it's inside the rollout
+      const { date: newDate, ...textEdits } = edits[id] || {};
+      const item = { ...post, ...textEdits, id };
+      if (newDate && dayNumber(newDate) >= first && dayNumber(newDate) <= last) moved.push({ ...item, day: dayNumber(newDate) });
+      else if (post.fixed) holidays.push({ ...item, day: dayNumber(post.date) });
       else posts.push({ ...item, day: remapDay(dayNumber(post.date)), color: phase.color });
     });
     return { ...phase, start: remapDay(dayNumber(phase.start)), posts };
   });
 
-  // holidays keep their date: they only stay if they fall between rollout start and the event,
-  // and then go into the phase their date is in
-  const first = dayNumber(settings.rolloutStart);
-  const eventStart = dayNumber(settings.eventStart);
-  for (const post of holidays) {
-    if (post.day < first || post.day >= eventStart) continue;
+  // goes into the phase its date is in
+  function addToPhase(post) {
     let home = plan[0];
     for (const phase of plan) if (phase.start <= post.day) home = phase;
     home.posts.push({ ...post, color: home.color });
   }
+  // holidays keep their date: they only stay if they fall between rollout start and the event
+  for (const post of holidays) {
+    if (post.day >= first && post.day < eventStart) addToPhase(post);
+  }
+  // posts moved in edit mode keep their new date too (so they don't move when the settings change)
+  for (const post of moved) addToPhase(post);
 
   // the month name of a phase = the month its middle falls in
   plan.forEach((phase, i) => {
@@ -415,7 +436,7 @@ function drawPhases() {
       // the data- bits are for the vine on desktop
       listHtml += `<li id="${id}" data-type="${post.type}" data-color="${phase.color}" data-side="${post.side || 0}" data-len="${post.len || 0}">
         ${smallIcon(post.type, phase.color)}
-        <time>${dateText}</time>
+        <span class="post-date"><time>${dateText}</time>${isEvent ? '' : dateEditor(id, post.day, title)}</span>
         <span>${titleHtml}${textHtml}<span class="channels">${channels}</span></span>
         ${template}
       </li>`;
@@ -621,9 +642,11 @@ const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 let calendarPosts = {};
 
 // the card below the calendar with everything about one post
+let shownPostId = null;
 function showPostInfo(id) {
   const post = calendarPosts[id];
   if (!post) return;
+  shownPostId = id;
   const phase = post.phase;
   const channels = (post.channels || []).map(c => `<i>${c}</i>`).join('');
   const icon = post.type === 'Event'
@@ -642,7 +665,7 @@ function showPostInfo(id) {
     <article class="cal-card">
       <span class="cal-card-icon" style="background:${iconBg}">${icon}</span>
       <div>
-        <p class="cal-card-meta"><time>${post.date}</time> · ${phase.name} phase</p>
+        <p class="cal-card-meta"><span class="post-date"><time>${post.date}</time>${isEvent ? '' : dateEditor(id, post.day, escapeHtml(post.title))}</span> · ${phase.name} phase</p>
         <h3>${titleHtml}</h3>
         <p>${textHtml}</p>
         <span class="channels">${channels}</span>
@@ -673,6 +696,7 @@ function drawCalendar() {
   }
 
   // everything the info card below the calendar needs, by id
+  shownPostId = null;
   calendarPosts = {
     'post-event': { ...EVENT_POST, id: 'post-event', title: 'Batizado', date: `${ev.days} ${ev.month}`, phase: phaseOf(ev.middle) }
   };
@@ -1075,10 +1099,15 @@ document.addEventListener('focusout', async e => {
   showField(id, key, value);
   if (value === before) return;
 
-  // show it right away, put it back if saving fails
+  saveEdit(id, key, value === original ? null : value, () => showField(id, key, before));
+});
+
+// saves one changed field: shown right away, sent to the worker, undone if that fails
+// value null = back to the original from the content plan
+async function saveEdit(id, key, value, undo) {
   const previous = edits;
   const change = { ...edits[id] };
-  if (value === original) delete change[key];
+  if (value === null) delete change[key];
   else change[key] = value;
   const next = { ...edits };
   if (Object.keys(change).length) next[id] = change;
@@ -1088,16 +1117,52 @@ document.addEventListener('focusout', async e => {
   if (!online) return;
   showStatus('Saving...');
   try {
-    const answer = await postShared({ password: savedPassword(), edit: { id, key, value: value === original ? null : value } });
+    const answer = await postShared({ password: savedPassword(), edit: { id, key, value } });
     if (!answer || !answer.edits) throw new Error('The worker does not save texts yet, update it with worker.js.');
     // the answer has everyone's edits, so changes from teammates show up too
     // (not while someone is typing in another field, redrawing would throw them out of it)
-    if (setEdits(answer.edits) && !document.activeElement.closest('[data-field]')) drawAll();
+    if (setEdits(answer.edits) && !document.activeElement.closest('[data-field]')) redraw();
     showStatus('Saved');
   } catch (err) {
     setEdits(previous);
-    showField(id, key, before);
+    undo();
     showStatus(err.message, true);
     if (err.message === 'Wrong team password.') setEditing(false);
   }
+}
+
+// draws everything again, and opens the same post card in the calendar again if one was open
+function redraw() {
+  const openCard = shownPostId;
+  drawAll();
+  if (openCard && calendarPosts[openCard]) showPostInfo(openCard);
+}
+
+// the date a post has without any edit (same rules as currentPlan)
+function plannedDay(id) {
+  const post = originalPost(id);
+  return post.fixed ? dayNumber(post.date) : remapDay(dayNumber(post.date));
+}
+
+// dates: clicking the date opens the browser's date picker
+document.addEventListener('click', e => {
+  const input = e.target.closest && e.target.closest('.date-edit');
+  if (input && input.showPicker) {
+    try { input.showPicker(); } catch {}
+  }
+});
+
+// a new date moves the post (list, plant, calendar), the picked day is saved like the texts
+document.addEventListener('change', e => {
+  const input = e.target.closest && e.target.closest('.date-edit');
+  if (!input) return;
+  const id = input.dataset.datePost;
+  const value = input.value;
+  // empty or outside the rollout = back to the planned date
+  const inside = value && value >= settings.rolloutStart && value <= settings.rolloutEnd;
+  const before = edits[id] && edits[id].date;
+  const next = !inside || dayNumber(value) === plannedDay(id) ? null : value;
+  if ((before || null) === next) return redraw();
+  saveEdit(id, 'date', next, redraw);
+  redraw();
 });
