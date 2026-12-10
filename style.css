@@ -294,6 +294,56 @@ footer {
   fill: var(--navy);
 }
 
+/* view switch, next to the settings button */
+.view-switch {
+  position: absolute;
+  top: 20px;
+  right: 78px;
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  height: 48px;
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--navy);
+}
+.view-switch button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--cream);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.view-switch button.active {
+  background: var(--cream);
+  color: var(--navy);
+}
+/* the icons are black: turned light on the dark switch, normal on the light active button */
+.view-switch img {
+  display: block;
+  width: 22px;
+  height: 22px;
+  filter: invert(1);
+}
+.view-switch button.active img {
+  filter: none;
+}
+/* text only for screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 #settings {
   width: min(420px, calc(100% - 32px));
   padding: 28px;
@@ -456,7 +506,7 @@ footer {
   }
   header.wrap {
     padding-top: 20px;
-    padding-right: 76px; /* room for the settings button */
+    padding-right: 170px; /* room for the view switch and the settings button */
   }
   header img {
     width: 100%;
@@ -551,6 +601,15 @@ footer {
     right: 16px;
     width: 44px;
     height: 44px;
+  }
+  .view-switch {
+    top: 16px;
+    right: 68px;
+    height: 44px;
+  }
+  .view-switch button {
+    width: 36px;
+    height: 36px;
   }
   #settings {
     padding: 22px;

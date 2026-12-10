@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="icon" href="logoamazonas.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/logoamazonas.svg" type="image/svg+xml">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Batizado Rollout</title>
   <!-- add jost as placeholder for futura because futtura is not free >:(  -->
   <link rel="preload" href="fonts/BricolageGrotesque.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="fonts/Jost.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
  
@@ -25,6 +25,16 @@
       <circle r="3.2" fill="var(--cream)"/>
     </svg>
   </button>
+ 
+  <!-- view switch: calendar or catalog (does nothing yet) -->
+  <div class="view-switch" role="group" aria-label="View">
+    <button type="button" class="active" data-view="calendar" aria-pressed="true" title="Calendar view">
+      <img src="icons/calendar.svg" alt=""><span class="sr-only">Calendar view</span>
+    </button>
+    <button type="button" data-view="catalog" aria-pressed="false" title="Catalog view">
+      <img src="icons/catalog.svg" alt=""><span class="sr-only">Catalog view</span>
+    </button>
+  </div>
  
   <dialog id="settings">
     <form id="settings-form">
@@ -54,7 +64,7 @@
   </dialog>
  
   <header class="wrap">
-    <img src="logo.svg" alt="Batizado">
+    <img src="icons/logo.svg" alt="Batizado">
   </header>
  
   <section class="wrap">
@@ -102,9 +112,9 @@
     <p id="event-line">3 Day Event | Zagreb, Croatia</p>
   </section>
  
-  <footer>Different roots, one rythm</footer>
+  <footer>Different roots, one rythm.</footer>
  
-  <script src="script.js?v=22"></script>
+  <script src="script.js?v=23"></script>
   <script src="animation.js?v=8"></script>
 </body>
 </html>

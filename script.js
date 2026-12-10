@@ -361,7 +361,7 @@ function drawPhases() {
       const typeText = isEvent ? '' : post.type + ': ';
       // template icon, opens the Canva page in a new tab
       const template = post.canva
-        ? `<a class="template-link" href="${post.canva}" target="_blank" rel="noopener" title="Open the template in Canva" aria-label="Canva template: ${title}"><img src="template.svg" alt=""></a>`
+        ? `<a class="template-link" href="${post.canva}" target="_blank" rel="noopener" title="Open the template in Canva" aria-label="Canva template: ${title}"><img src="icons/template.svg" alt=""></a>`
         : '';
       // small tags for the channels the post goes to
       const channels = (post.channels || []).map(c => `<i>${c}</i>`).join('');
@@ -717,3 +717,14 @@ settingsForm.addEventListener('submit', async (e) => {
   drawAll();
   if (typeof animatePlant === 'function') animatePlant();
 });
+
+// view switch at the top: only moves the highlight for now, the views come later
+const viewButtons = document.querySelectorAll('.view-switch button');
+for (const button of viewButtons) {
+  button.addEventListener('click', () => {
+    for (const other of viewButtons) {
+      other.classList.toggle('active', other === button);
+      other.setAttribute('aria-pressed', other === button);
+    }
+  });
+}
