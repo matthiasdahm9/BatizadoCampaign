@@ -455,7 +455,8 @@ function drawPlant() {
     const [x, y] = stemPoint(day);
     // if a post is on the same day the line has to stop before it
     const post = visiblePosts.find(p => p.day === day);
-    const gap = post ? post.len + 18 : 5;
+    // (only when the post sits above the stem, one below it is out of the way)
+    const gap = post && post.side === 1 ? post.len + 18 : 5;
     svg += `<g class="flag" data-at="${progress(day)}">`;
     svg += `<path d="M${x} 58V${y - gap}" stroke="#2e333d" stroke-width="1.5"/>`;
     svg += `<text x="${x}" y="28" text-anchor="middle">${prettyDay(day)}</text>`;
@@ -535,7 +536,11 @@ function drawVine() {
     stem += (stem === '' ? 'M' : 'L') + stemX(y).toFixed(1) + ',' + y.toFixed(1);
   }
 
-  // "data-y" = height, animation.js lets things grow once the stem gets there
+  // "data-y" = height, animation.js lets things grow once the stem gets there.
+  // things the stem already passed start out grown, so a redraw (resize) doesn't make them pop again
+  // (vineReach lives in animation.js, which isn't loaded yet on the very first draw)
+  const reach = typeof vineReach === 'number' ? vineReach : 0;
+  const grown = y => (y <= reach ? ' grown' : '');
   let stalks = '';
   let leaves = '';
   let flower = '';
@@ -543,18 +548,18 @@ function drawVine() {
     const y = Math.round(centerY(li));
     const x = stemX(y);
     if (li.dataset.type === 'Event') {
-      flower = `<a class="vine-flower" data-y="${y}" href="#post-event">${drawBloom(x, y, 30, 8, '#c2342a', '#f2efe0', 0.6)}</a>`;
+      flower = `<a class="vine-flower${grown(y)}" data-y="${y}" href="#post-event">${drawBloom(x, y, 30, 8, '#c2342a', '#f2efe0', 0.6)}</a>`;
       continue;
     }
     // side 1 (above on the plant) = right, -1 (below) = left
     const side = Number(li.dataset.side) || 1;
     const end = x + side * (Number(li.dataset.len) * 0.7 + 4);
-    stalks += `<path class="vine-stalk" data-y="${y}" pathLength="1" d="M${x},${y}L${end},${y}" stroke="#4e782e" stroke-width="3" stroke-linecap="round"/>`;
-    leaves += `<a class="vine-leaf" data-y="${y}" href="#${li.id}">${drawMark(li.dataset.type, end, y, li.dataset.color, side * 90)}</a>`;
+    stalks += `<path class="vine-stalk${grown(y)}" data-y="${y}" pathLength="1" d="M${x},${y}L${end},${y}" stroke="#4e782e" stroke-width="3" stroke-linecap="round"/>`;
+    leaves += `<a class="vine-leaf${grown(y)}" data-y="${y}" href="#${li.id}">${drawMark(li.dataset.type, end, y, li.dataset.color, side * 90)}</a>`;
   }
 
   vine.innerHTML = `
-    <clipPath id="vine-clip"><rect id="vine-clip-rect" x="-100" y="0" width="${box.width + 200}" height="0"/></clipPath>
+    <clipPath id="vine-clip"><rect id="vine-clip-rect" x="-100" y="0" width="${box.width + 200}" height="${Math.max(0, reach)}"/></clipPath>
     ${stalks}
     <path class="vine-stem" clip-path="url(#vine-clip)" d="${stem}" fill="none" stroke="#4e782e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
     ${leaves}
@@ -641,15 +646,23 @@ function moveRolloutEnd() {
 }
 
 // changing only the first day moves the whole event (it keeps its length).
-// if the last day was picked by hand it never gets touched here: while typing, the first day
-// goes through half-finished dates (like 10 Apr before the month is typed), those must not move it
+// if the last day was picked by hand it stays put: while typing, the first day goes through
+// half-finished dates (like 10 Apr before the month is typed), those must not move it.
+// only if the first day ends up after the picked last day, the last day gets pushed along
 settingsForm.elements.eventStart.addEventListener('change', e => {
-  if (!e.target.value || eventEndPicked) return;
-  settingsForm.elements.eventEnd.value = addDays(e.target.value, eventLength);
+  const form = settingsForm.elements;
+  if (!e.target.value) return;
+  if (eventEndPicked && form.eventEnd.value && form.eventEnd.value >= e.target.value) return;
+  form.eventEnd.value = addDays(e.target.value, eventLength);
   moveRolloutEnd();
 });
 settingsForm.elements.eventEnd.addEventListener('change', () => {
+  const form = settingsForm.elements;
   eventEndPicked = true;
+  // the length the user just picked is the one to keep if the first day gets pushed past it
+  if (form.eventStart.value && form.eventEnd.value && form.eventEnd.value >= form.eventStart.value) {
+    eventLength = dayNumber(form.eventEnd.value) - dayNumber(form.eventStart.value);
+  }
   moveRolloutEnd();
 });
 

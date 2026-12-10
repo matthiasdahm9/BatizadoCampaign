@@ -8,6 +8,10 @@ const GROW_TIME = 3000;
 function animatePlant() {
   const plant = document.getElementById('plant');
 
+  // no growing animation for people who turned animations off
+  // (the css rule for that only covers transitions, not these js animations)
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
   // when the stem reaches something at "at" (0 to 1 along the timeline)
   function reachTime(el) {
     return parseFloat(el.dataset.at) * GROW_TIME;
