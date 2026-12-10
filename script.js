@@ -125,6 +125,7 @@ const phases = [
     posts: [
       { date: '02-03', type: 'Reel', title: 'Guest teacher 3', text: 'Same format, new move', side: -1, len: 34, canva: 'https://canva.link/5aw3a4xtey4ehne' },
       { date: '08-03', type: 'Carousel', title: "Women's Day", text: 'Women of Amazonas, one quote each', fixed: true, side: 1, len: 46, canva: '' },
+      { date: '12-03', type: 'Carousel', title: 'The workshops', text: 'One slide per workshop: teacher, theme, level', side: -1, len: 72, canva: '' },
       { date: '16-03', type: 'Carousel', title: "A capoeirista's guide to Zagreb", text: 'Food, trams, places for a street roda', side: -1, len: 34, canva: '' },
       { date: '19-03', type: 'Reel', title: 'Flow challenge', text: 'Film one move, tag the next group', side: 1, len: 46, canva: '' },
       { date: '23-03', type: 'Post', title: "Who's coming", text: 'Map of registered groups, all tagged', side: -1, len: 34, canva: '' },
