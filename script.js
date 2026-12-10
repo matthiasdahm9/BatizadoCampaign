@@ -335,8 +335,9 @@ function drawPhases() {
   // posting rhythm: all posts spread over the rollout, so it follows the dates in the settings
   const weeks = (dayNumber(settings.rolloutEnd) - dayNumber(settings.rolloutStart)) / 7;
   const perWeek = (allPosts.length / weeks).toFixed(1).replace(/\.0$/, '');
-  keyHtml += `<li class="rhythm">Posting rhythm: ${perWeek} posts per week</li>`;
+  keyHtml += `<li class="rhythm"><img src="icons/time.svg" alt="">Posting rhythm: ${perWeek} posts per week</li>`;
   document.getElementById('key').innerHTML = keyHtml;
+  checkRhythmLine();
 
   // the event goes into the phase it falls in (last phase that started before it)
   let eventPhase = plan[0];
@@ -582,7 +583,10 @@ function showPostInfo(id) {
     ? `<svg viewBox="-15 -15 30 30">${drawBloom(0, 0, 10.5, 8, '#f2efe0', '#c2342a')}</svg>`
     : smallIcon(post.type, phase.textColor);
   const iconBg = post.type === 'Event' ? 'var(--red)' : phase.color;
-  const template = post.canva ? `<a href="${post.canva}" target="_blank" rel="noopener">Canva template</a>` : '';
+  // template button on the right, same icon as in the list (only when the post has a Canva template)
+  const template = post.canva
+    ? `<a class="cal-template" href="${post.canva}" target="_blank" rel="noopener" title="Open the template in Canva"><img src="icons/template.svg" alt="">Canva template</a>`
+    : '';
   const typeText = post.type === 'Event' ? '' : post.type + ': ';
 
   document.getElementById('cal-info').innerHTML = `
@@ -593,8 +597,9 @@ function showPostInfo(id) {
         <h3>${post.title}</h3>
         <p>${typeText}${post.text}</p>
         <span class="channels">${channels}</span>
-        <p class="cal-card-links">${template}<a href="#${post.id}" class="show-in-list">Show in list</a></p>
+        <p class="cal-card-links"><a href="#${post.id}" class="show-in-list">Show in list</a></p>
       </div>
+      ${template}
     </article>`;
 
   for (const chip of document.querySelectorAll('#calendar .selected')) chip.classList.remove('selected');
@@ -645,7 +650,7 @@ function drawCalendar() {
   const columns = weekdayNames.map((w, i) => usedWeekdays.has(i) ? 'minmax(0, 1fr)' : 'minmax(0, 0.35fr)').join(' ');
 
   // header row: empty corner over the phase + week columns, then the weekdays
-  html += `<div class="weeks" style="--days:${columns}"><span></span><span></span>`;
+  html += `<div class="cal-main"><div class="weeks" style="--days:${columns}"><span></span><span></span>`;
   html += weekdayNames.map(w => `<span class="weekday">${w}</span>`).join('');
 
   // from the Monday of the week the rollout starts in, until the week it ends in
@@ -666,14 +671,15 @@ function drawCalendar() {
         chips += `<button type="button" class="cal-chip event-chip" data-post="post-event" title="Batizado"><svg viewBox="-15 -15 30 30">${drawBloom(0, 0, 10.5, 8, '#c2342a', '#f2efe0')}</svg><span>Batizado</span></button>`;
       }
       for (const post of postsByDay[day] || []) {
-        chips += `<button type="button" class="cal-chip" data-post="${post.id}" style="background:${post.phase.color};color:${post.phase.textColor}" title="${post.type}: ${post.title}">${smallIcon(post.type, post.phase.textColor)}<span>${post.title}</span></button>`;
+        chips += `<button type="button" class="cal-chip" data-post="${post.id}" style="--chip:${post.phase.color};color:${post.phase.textColor}" title="${post.type}: ${post.title}">${smallIcon(post.type, post.phase.textColor)}<span>${post.title}</span></button>`;
       }
 
       const classes = 'day' + (day < first || day > last ? ' outside' : '') + (isEvent ? ' event-day' : '');
       html += `<div class="${classes}"><span class="num">${numText}</span>${chips}</div>`;
     }
   }
-  html += '</div></div><div class="cal-info" id="cal-info" aria-live="polite"><p class="cal-hint">Click a post to see the details</p></div>';
+  // the info card sits under the planner, lined up with the day columns
+  html += '</div><div class="cal-info" id="cal-info" aria-live="polite"><p class="cal-hint">Click a post to see the details</p></div></div></div>';
   document.getElementById('calendar').innerHTML = html;
 }
 
@@ -690,13 +696,26 @@ function drawAll() {
 }
 
 drawAll();
+// the "|" before the posting rhythm only makes sense when it's on the same line as the counts,
+// so it goes away when the rhythm wraps onto its own line (phones)
+function checkRhythmLine() {
+  const rhythm = document.querySelector('.key .rhythm');
+  const firstItem = document.querySelector('.key li');
+  rhythm.classList.remove('own-line');
+  if (rhythm.offsetTop > firstItem.offsetTop + firstItem.offsetHeight / 2) rhythm.classList.add('own-line');
+}
+
 window.addEventListener('resize', () => {
+  checkRhythmLine();
   if (inCalendar()) return;
   drawPlant();
   drawVine();
 });
 // the list gets taller once the real fonts are there, so measure again
-if (document.fonts) document.fonts.ready.then(() => inCalendar() || drawVine());
+if (document.fonts) document.fonts.ready.then(() => {
+  checkRhythmLine();
+  if (!inCalendar()) drawVine();
+});
 
 // then check the worker, and only redraw if someone changed the dates since this browser last looked
 if (online) {
