@@ -22,6 +22,9 @@ const DEFAULT_SETTINGS = {
 };
 const SETTINGS_KEY = 'batizadoSettings';
 
+// days between the last event day and the end of the rollout (10 = same as the defaults above)
+const END_BUFFER = 10;
+
 // only accepts real 'YYYY-MM-DD' dates for all four keys, anything else -> null
 function cleanSettings(data) {
   if (!data || typeof data !== 'object') return null;
@@ -542,6 +545,29 @@ document.getElementById('settings-cancel').addEventListener('click', () => setti
 
 document.getElementById('settings-reset').addEventListener('click', () => fillSettingsForm(DEFAULT_SETTINGS));
 
+// '2027-04-25' + 10 days -> '2027-05-05'
+function addDays(date, days) {
+  return new Date((dayNumber(date) + days) * DAY).toISOString().slice(0, 10);
+}
+
+// moving the first event day moves the whole event (it keeps its length)
+let lastEventStart = '';
+settingsForm.elements.eventStart.addEventListener('focus', e => { lastEventStart = e.target.value; });
+settingsForm.elements.eventStart.addEventListener('change', e => {
+  const form = settingsForm.elements;
+  if (lastEventStart && form.eventEnd.value && e.target.value) {
+    const shift = dayNumber(e.target.value) - dayNumber(lastEventStart);
+    form.eventEnd.value = addDays(form.eventEnd.value, shift);
+    form.eventEnd.dispatchEvent(new Event('change'));
+  }
+  lastEventStart = e.target.value;
+});
+
+// the campaign always ends END_BUFFER days after the event (time for aftermovie + new cordas)
+settingsForm.elements.eventEnd.addEventListener('change', e => {
+  if (e.target.value) settingsForm.elements.rolloutEnd.value = addDays(e.target.value, END_BUFFER);
+});
+
 const saveButton = settingsForm.querySelector('button[type="submit"]');
 const passwordInput = settingsForm.elements.password;
 
@@ -560,6 +586,10 @@ settingsForm.addEventListener('submit', async (e) => {
   }
   if (values.eventEnd < values.eventStart) {
     settingsError.textContent = 'The event can not end before it starts.';
+    return;
+  }
+  if (values.rolloutEnd < addDays(values.eventEnd, END_BUFFER)) {
+    settingsError.textContent = `The rollout has to end at least ${END_BUFFER} days after the event.`;
     return;
   }
 
