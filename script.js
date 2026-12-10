@@ -1,6 +1,9 @@
 // the content plan
 // side: 1 = leaves sit above the stem, -1 = below
 // len: how long the little stalk is (made some longer so they don't overlap whit main stem)
+// the dates are written for the default rollout/event dates (DEFAULT_SETTINGS),
+// if those get changed in the settings every post moves along with them (see remapDay)
+// fixed: true = holiday, keeps its date no matter what
 
 // year of the dates in the content plan below
 const YEAR = 2027;
@@ -92,7 +95,6 @@ const flags = [
 const phases = [
   {
     name: 'Seed',
-    month: 'January',
     start: '06-01',
     color: '#e89bbf',
     textColor: '#2e333d',
@@ -107,7 +109,6 @@ const phases = [
   },
   {
     name: 'Grow',
-    month: 'February',
     start: '01-02',
     color: '#9eb93e',
     textColor: '#2e333d',
@@ -116,14 +117,13 @@ const phases = [
     audience: 'For teachers and groups all over Europe, in English',
     posts: [
       { date: '02-02', type: 'Reel', title: 'Guest teacher 1', text: 'Name, one signature move, "See you in Zagreb"', side: -1, len: 34 },
-      { date: '09-02', type: 'Reel', title: 'Carnival Tuesday', text: 'The bateria playing, sound on', side: 1, len: 46 },
+      { date: '09-02', type: 'Reel', title: 'Carnival Tuesday', text: 'The bateria playing, sound on', fixed: true, side: 1, len: 46 },
       { date: '16-02', type: 'Reel', title: 'Guest teacher 2', text: 'Same format, new move', side: -1, len: 34 },
       { date: '19-02', type: 'Carousel', title: 'How to convince your group', text: 'Free entry, travel times, where to sleep', side: 1, len: 46 }
     ]
   },
   {
     name: 'Flow',
-    month: 'March',
     start: '01-03',
     color: '#4e782e',
     textColor: '#ffffff',
@@ -132,7 +132,7 @@ const phases = [
     audience: 'For capoeiristas all over Europe, in English',
     posts: [
       { date: '02-03', type: 'Reel', title: 'Guest teacher 3', text: 'Same format, new move', side: -1, len: 34 },
-      { date: '08-03', type: 'Carousel', title: "Women's Day", text: 'Women of Amazonas, one quote each', side: 1, len: 46 },
+      { date: '08-03', type: 'Carousel', title: "Women's Day", text: 'Women of Amazonas, one quote each', fixed: true, side: 1, len: 46 },
       { date: '16-03', type: 'Carousel', title: "A capoeirista's guide to Zagreb", text: 'Food, trams, places for a street roda', side: -1, len: 34 },
       { date: '19-03', type: 'Reel', title: 'Flow challenge', text: 'Film one move, tag the next group', side: 1, len: 46 },
       { date: '23-03', type: 'Post', title: "Who's coming", text: 'Map of registered groups, all tagged', side: -1, len: 34 },
@@ -141,7 +141,6 @@ const phases = [
   },
   {
     name: 'Bloom',
-    month: 'April',
     start: '01-04',
     color: '#c2342a',
     textColor: '#ffffff',
@@ -182,9 +181,51 @@ function dayNumber(date) {
 const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const longMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-// '16-03' -> '16 Mar'
-function prettyDate(date) {
-  return parseInt(date.slice(0, 2)) + ' ' + shortMonths[parseInt(date.slice(3)) - 1];
+// day number -> '16 Mar'
+function prettyDay(day) {
+  const d = new Date(day * DAY);
+  return d.getUTCDate() + ' ' + shortMonths[d.getUTCMonth()];
+}
+
+// moves a date from the default timeline onto the current one, like stretching a rubber band:
+// before the event everything stretches between rollout start and event start,
+// during the event between event start and end, after it between event end and rollout end.
+// so posts keep their order and stay on the right side of the event
+function remapDay(day) {
+  const keys = ['rolloutStart', 'eventStart', 'eventEnd', 'rolloutEnd'];
+  let from = keys.map(key => dayNumber(DEFAULT_SETTINGS[key]));
+  let to = keys.map(key => dayNumber(settings[key]));
+  // if the event is not inside the rollout, just stretch everything between start and end
+  const inOrder = list => list[0] < list[1] && list[1] <= list[2] && list[2] < list[3];
+  if (!inOrder(from) || !inOrder(to)) {
+    from = [from[0], from[3]];
+    to = [to[0], to[3]];
+  }
+  let i = 0;
+  while (i < from.length - 2 && day > from[i + 1]) i++;
+  const span = from[i + 1] - from[i];
+  const k = span === 0 ? 0 : (day - from[i]) / span;
+  return Math.round(to[i] + k * (to[i + 1] - to[i]));
+}
+
+// the content plan with real day numbers for the current settings
+function currentPlan() {
+  const plan = phases.map((phase, p) => {
+    const posts = phase.posts.map((post, i) => ({
+      ...post,
+      id: `post-${p}-${i}`,
+      color: phase.color,
+      day: post.fixed ? dayNumber(post.date) : remapDay(dayNumber(post.date))
+    }));
+    posts.sort((a, b) => a.day - b.day);
+    return { ...phase, start: remapDay(dayNumber(phase.start)), posts };
+  });
+  // the month name of a phase = the month its middle falls in
+  plan.forEach((phase, i) => {
+    const end = i < plan.length - 1 ? plan[i + 1].start : dayNumber(settings.rolloutEnd);
+    phase.month = longMonths[new Date(Math.round((phase.start + end) / 2) * DAY).getUTCMonth()];
+  });
+  return plan;
 }
 
 // all the ways the event dates get written on the page
@@ -268,16 +309,8 @@ function smallIcon(type, color) {
 
 // legend + phase lists 
 
-// every post with the colour of its phase (the event gets drawn separately)
-const posts = [];
-for (const phase of phases) {
-  for (const post of phase.posts) {
-    posts.push({ ...post, color: phase.color });
-  }
-}
-
 function countType(type) {
-  return posts.filter(p => p.type === type).length;
+  return phases.flatMap(phase => phase.posts).filter(p => p.type === type).length;
 }
 
 const legend = [['Reel', 'Reels'], ['Carousel', 'carousels'], ['Post', 'single posts']];
@@ -289,16 +322,17 @@ document.getElementById('key').innerHTML = keyHtml;
 
 function drawPhases() {
   const ev = eventInfo();
+  const plan = currentPlan();
 
   // the event goes into the phase it falls in (last phase that started before it)
-  let eventPhase = phases[0];
-  for (const phase of phases) {
-    if (dayNumber(phase.start) <= ev.middle) eventPhase = phase;
+  let eventPhase = plan[0];
+  for (const phase of plan) {
+    if (phase.start <= ev.middle) eventPhase = phase;
   }
 
   let phasesHtml = '';
-  for (const phase of phases) {
-    const items = phase.posts.map(post => ({ ...post, day: dayNumber(post.date) }));
+  for (const phase of plan) {
+    const items = [...phase.posts];
     if (phase === eventPhase) {
       items.push({ ...EVENT_POST, day: ev.middle });
       items.sort((a, b) => a.day - b.day);
@@ -307,8 +341,8 @@ function drawPhases() {
     let listHtml = '';
     for (const post of items) {
       const isEvent = post.type === 'Event';
-      const id = isEvent ? 'post-event' : 'post-' + post.date;
-      const dateText = isEvent ? ev.days : prettyDate(post.date);
+      const id = isEvent ? 'post-event' : post.id;
+      const dateText = isEvent ? ev.days : prettyDay(post.day);
       const title = isEvent ? 'Batizado, ' + ev.long : post.title;
       const typeText = isEvent ? '' : post.type + ': ';
       listHtml += `<li id="${id}">
@@ -353,6 +387,7 @@ function drawPlant() {
   const startDay = dayNumber(settings.rolloutStart);
   const endDay = dayNumber(settings.rolloutEnd);
   const ev = eventInfo();
+  const plan = currentPlan();
 
   // 0 = start of the timeline, 1 = end
   function progress(day) {
@@ -389,9 +424,9 @@ function drawPlant() {
   let svg = '';
 
   // coloured month bars (the first one starts with the rollout, the last one ends with it)
-  phases.forEach((phase, i) => {
-    const a = i === 0 ? 0 : Math.max(0, progress(dayNumber(phase.start)));
-    const b = i < phases.length - 1 ? Math.min(1, progress(dayNumber(phases[i + 1].start))) : 1;
+  plan.forEach((phase, i) => {
+    const a = i === 0 ? 0 : Math.max(0, progress(phase.start));
+    const b = i < plan.length - 1 ? Math.min(1, progress(plan[i + 1].start)) : 1;
     if (b <= a) return;
     const pos = a * W;
     const size = (b - a) * W - 5;
@@ -401,19 +436,19 @@ function drawPlant() {
     }
   });
 
-  const visiblePosts = posts.filter(p => inside(dayNumber(p.date)));
+  const visiblePosts = plan.flatMap(phase => phase.posts).filter(p => inside(p.day));
 
   // deadline flags
   for (const flag of flags) {
-    const day = dayNumber(flag.date);
+    const day = remapDay(dayNumber(flag.date));
     if (!inside(day)) continue;
     const [x, y] = stemPoint(day);
     // if a post is on the same day the line has to stop before it
-    const post = visiblePosts.find(p => p.date === flag.date);
+    const post = visiblePosts.find(p => p.day === day);
     const gap = post ? post.len + 18 : 5;
     svg += `<g class="flag" data-at="${progress(day)}">`;
     svg += `<path d="M${x} 58V${y - gap}" stroke="#2e333d" stroke-width="1.5"/>`;
-    svg += `<text x="${x}" y="28" text-anchor="middle">${prettyDate(flag.date)}</text>`;
+    svg += `<text x="${x}" y="28" text-anchor="middle">${prettyDay(day)}</text>`;
     svg += `<text x="${x}" y="48" text-anchor="middle">${flag.label}</text>`;
     svg += '</g>';
   }
@@ -427,7 +462,7 @@ function drawPlant() {
   if (showEvent) svg += stalk(eventPoint, eventCenter, eventAt);
 
   for (const post of visiblePosts) {
-    const day = dayNumber(post.date);
+    const day = post.day;
     svg += stalk(stemPoint(day), stalkEnd(day, post.side, post.len), progress(day));
   }
 
@@ -441,9 +476,9 @@ function drawPlant() {
 
   // leaves, clickable -> jump to the post in the list
   for (const post of visiblePosts) {
-    const day = dayNumber(post.date);
+    const day = post.day;
     const [x, y] = stalkEnd(day, post.side, post.len);
-    svg += `<a class="leaf" data-at="${progress(day)}" href="#post-${post.date}">`;
+    svg += `<a class="leaf" data-at="${progress(day)}" href="#${post.id}">`;
     svg += drawMark(post.type, x, y, post.color, post.side === -1);
     svg += '</a>';
   }
