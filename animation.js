@@ -56,14 +56,6 @@ function animatePlant() {
     );
   }
 
-  // deadline flags fade in
-  for (const flag of plant.querySelectorAll('.flag')) {
-    flag.animate(
-      [{ opacity: 0 }, { opacity: 1 }],
-      { duration: 400, delay: reachTime(flag), fill: 'backwards' }
-    );
-  }
-
   // the event flower opens with a little spin
   // (no flower when the event is outside the rollout dates)
   const flower = plant.querySelector('.event-flower');

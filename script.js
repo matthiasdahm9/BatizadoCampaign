@@ -82,12 +82,6 @@ async function saveSharedSettings(password, values) {
 // the batizado itself, its date comes from the settings
 const EVENT_POST = { type: 'Event', text: 'Live Stories: arrivals, workshops, roda, belt ceremony' };
 
-// imoportant days
-const flags = [
-  { date: '26-01', label: 'Registration opens' }
-];
-
-
 // phase of campaign rollout
 const phases = [
   {
@@ -447,22 +441,6 @@ function drawPlant() {
   });
 
   const visiblePosts = plan.flatMap(phase => phase.posts).filter(p => inside(p.day));
-
-  // deadline flags
-  for (const flag of flags) {
-    const day = remapDay(dayNumber(flag.date));
-    if (!inside(day)) continue;
-    const [x, y] = stemPoint(day);
-    // if a post is on the same day the line has to stop before it
-    const post = visiblePosts.find(p => p.day === day);
-    // (only when the post sits above the stem, one below it is out of the way)
-    const gap = post && post.side === 1 ? post.len + 18 : 5;
-    svg += `<g class="flag" data-at="${progress(day)}">`;
-    svg += `<path d="M${x} 58V${y - gap}" stroke="#2e333d" stroke-width="1.5"/>`;
-    svg += `<text x="${x}" y="28" text-anchor="middle">${prettyDay(day)}</text>`;
-    svg += `<text x="${x}" y="48" text-anchor="middle">${flag.label}</text>`;
-    svg += '</g>';
-  }
 
   // stalks (drawn before the stem so the stem covers the ends)
   const showEvent = inside(ev.middle);
