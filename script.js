@@ -245,7 +245,7 @@ function eventInfo() {
   const a = new Date(start * DAY);
   const b = new Date(end * DAY);
   const sameMonth = a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear();
-  const info = { start, end, middle: Math.round((start + end) / 2), count: end - start + 1 };
+  const info = { middle: Math.round((start + end) / 2), count: end - start + 1 };
 
   if (start === end) {
     info.days = String(a.getUTCDate());
@@ -627,7 +627,7 @@ function addDays(date, days) {
   return new Date((dayNumber(date) + days) * DAY).toISOString().slice(0, 10);
 }
 
-// how many extra days the event had after its first day when the settings were opened
+// how many extra days the event has after its first day (when the settings were opened or the last day was picked)
 let eventLength = 0;
 // true once the last day was picked by hand, from then on it stays where it was put
 let eventEndPicked = false;
@@ -657,12 +657,9 @@ settingsForm.elements.eventStart.addEventListener('change', e => {
   moveRolloutEnd();
 });
 settingsForm.elements.eventEnd.addEventListener('change', () => {
-  const form = settingsForm.elements;
-  eventEndPicked = true;
   // the length the user just picked is the one to keep if the first day gets pushed past it
-  if (form.eventStart.value && form.eventEnd.value && form.eventEnd.value >= form.eventStart.value) {
-    eventLength = dayNumber(form.eventEnd.value) - dayNumber(form.eventStart.value);
-  }
+  rememberEventLength();
+  eventEndPicked = true;
   moveRolloutEnd();
 });
 

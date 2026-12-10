@@ -14,13 +14,6 @@
   font-style: normal;
   font-display: swap;
 }
-@font-face {
-  font-family: "Jost";
-  src: url("fonts/Jost-Italic.ttf") format("truetype");
-  font-weight: 100 900;
-  font-style: italic;
-  font-display: swap;
-}
 
 /* colours from the brand board */
 :root {
@@ -363,9 +356,6 @@ footer {
   stroke-dashoffset: 0;
 }
 #vine .grown {
-  transform: none;
-}
-#vine .vine-flower.grown {
   transform: none;
 }
 
