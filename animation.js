@@ -76,3 +76,28 @@ function animatePlant() {
 }
 
 animatePlant();
+
+
+// the vine on desktop grows down while you scroll:
+// the stem reaches a bit below the middle of the screen, leaves pop out once the stem passed them.
+// it only grows, scrolling back up doesn't shrink it again
+let vineReach = 0;
+
+function growVine() {
+  const vine = document.getElementById('vine');
+  const clip = document.getElementById('vine-clip-rect');
+  if (!vine || !clip) return;
+  const box = vine.getBoundingClientRect();
+  const end = Number(vine.dataset.end) || box.height;
+  const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+  const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reach = atBottom || noMotion ? end : window.innerHeight * 0.65 - box.top;
+  vineReach = Math.max(vineReach, Math.min(reach, end + 10));
+  clip.setAttribute('height', Math.max(0, vineReach));
+  for (const el of vine.querySelectorAll('[data-y]')) {
+    if (Number(el.dataset.y) <= vineReach) el.classList.add('grown');
+  }
+}
+
+window.addEventListener('scroll', growVine, { passive: true });
+growVine();

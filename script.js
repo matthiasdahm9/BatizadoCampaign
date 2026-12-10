@@ -296,12 +296,11 @@ const leafAngles = {
 };
 
 // post = 1 leaf, carousel = 2 leaves, reel = 3 leaves, event = flower
-function drawMark(type, x, y, color, upsideDown = false) {
+// turn = which way the leaves grow, 0 = up, 180 = down, 90 = right, -90 = left
+function drawMark(type, x, y, color, turn = 0) {
   if (type === 'Event') {
     return drawBloom(x, y, 10, 8, color, '#f2efe0');
   }
-  // below the stem everything gets flipped so the leaves grow out of the stalk
-  const turn = upsideDown ? 180 : 0;
   let out = `<g fill="${color}" transform="translate(${x} ${y}) rotate(${turn}) translate(0 12)">`;
   for (const angle of leafAngles[type]) {
     out += `<path d="${LEAF}" transform="rotate(${angle})"/>`;
@@ -360,7 +359,8 @@ function drawPhases() {
       const dateText = isEvent ? ev.days : prettyDay(post.day);
       const title = isEvent ? 'Batizado, ' + ev.long : post.title;
       const typeText = isEvent ? '' : post.type + ': ';
-      listHtml += `<li id="${id}">
+      // the data- bits are for the vine on desktop
+      listHtml += `<li id="${id}" data-type="${post.type}" data-color="${phase.color}" data-side="${post.side || 0}" data-len="${post.len || 0}">
         ${smallIcon(post.type, phase.color)}
         <time>${dateText}</time>
         <span><b>${title}</b>${typeText}${post.text}</span>
@@ -494,7 +494,7 @@ function drawPlant() {
     const day = post.day;
     const [x, y] = stalkEnd(day, post.side, post.len);
     svg += `<a class="leaf" data-at="${progress(day)}" href="#${post.id}">`;
-    svg += drawMark(post.type, x, y, post.color, post.side === -1);
+    svg += drawMark(post.type, x, y, post.color, post.side === -1 ? 180 : 0);
     svg += '</a>';
   }
 
@@ -513,9 +513,74 @@ function drawPlant() {
   plant.innerHTML = svg;
 }
 
-drawPhases();
-drawPlant();
-window.addEventListener('resize', drawPlant);
+// the vine (desktop only): the plant grows down next to the phases,
+// every leaf sits at the height of its post in the list
+const vine = document.getElementById('vine');
+
+function drawVine() {
+  if (getComputedStyle(vine).display === 'none') return;
+  const box = vine.getBoundingClientRect();
+  const items = [...document.querySelectorAll('#phases .posts li')];
+  if (!items.length) return;
+
+  const middle = box.width / 2;
+  // where the stem is at height y (sin makes it wiggle a bit)
+  const stemX = y => middle + Math.sin(y / 170) * 12;
+  // y of the middle of an element, measured from the top of the vine
+  const centerY = el => el.getBoundingClientRect().top - box.top + el.offsetHeight / 2;
+
+  const startY = document.querySelector('#phases .panel').getBoundingClientRect().top - box.top + 24;
+  // the stem keeps growing past the posts until it touches the red event band at the bottom
+  const band = document.querySelector('.event');
+  const endY = band ? band.getBoundingClientRect().top - box.top - 4 : centerY(items[items.length - 1]) + 40;
+  vine.dataset.end = endY;
+
+  let stem = '';
+  for (let y = startY; y <= endY; y += 6) {
+    stem += (stem === '' ? 'M' : 'L') + stemX(y).toFixed(1) + ',' + y.toFixed(1);
+  }
+
+  // "data-y" = height, animation.js lets things grow once the stem gets there
+  let stalks = '';
+  let leaves = '';
+  let flower = '';
+  for (const li of items) {
+    const y = Math.round(centerY(li));
+    const x = stemX(y);
+    if (li.dataset.type === 'Event') {
+      flower = `<a class="vine-flower" data-y="${y}" href="#post-event">${drawBloom(x, y, 30, 8, '#c2342a', '#f2efe0', 0.6)}</a>`;
+      continue;
+    }
+    // side 1 (above on the plant) = right, -1 (below) = left
+    const side = Number(li.dataset.side) || 1;
+    const end = x + side * (Number(li.dataset.len) * 0.7 + 4);
+    stalks += `<path class="vine-stalk" data-y="${y}" pathLength="1" d="M${x},${y}L${end},${y}" stroke="#4e782e" stroke-width="3" stroke-linecap="round"/>`;
+    leaves += `<a class="vine-leaf" data-y="${y}" href="#${li.id}">${drawMark(li.dataset.type, end, y, li.dataset.color, side * 90)}</a>`;
+  }
+
+  vine.innerHTML = `
+    <clipPath id="vine-clip"><rect id="vine-clip-rect" x="-100" y="0" width="${box.width + 200}" height="0"/></clipPath>
+    ${stalks}
+    <path class="vine-stem" clip-path="url(#vine-clip)" d="${stem}" fill="none" stroke="#4e782e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    ${leaves}
+    ${flower}`;
+
+  if (typeof growVine === 'function') growVine();
+}
+
+function drawAll() {
+  drawPhases();
+  drawPlant();
+  drawVine();
+}
+
+drawAll();
+window.addEventListener('resize', () => {
+  drawPlant();
+  drawVine();
+});
+// the list gets taller once the real fonts are there, so measure again
+if (document.fonts) document.fonts.ready.then(drawVine);
 
 // then check supabase, and only redraw if someone changed the dates since this browser last looked
 if (online) {
@@ -524,8 +589,7 @@ if (online) {
       if (!shared || JSON.stringify(shared) === JSON.stringify(settings)) return;
       settings = shared;
       rememberSettings();
-      drawPhases();
-      drawPlant();
+      drawAll();
       if (typeof animatePlant === 'function') animatePlant();
     })
     .catch(err => console.warn(err.message + ', showing the last known dates'));
@@ -647,7 +711,6 @@ settingsForm.addEventListener('submit', async (e) => {
 
   rememberSettings();
   settingsDialog.close();
-  drawPhases();
-  drawPlant();
+  drawAll();
   if (typeof animatePlant === 'function') animatePlant();
 });

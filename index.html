@@ -7,7 +7,7 @@
   <!-- add jost as placeholder for futura because futtura is not free >:(  -->
   <link rel="preload" href="fonts/BricolageGrotesque.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="fonts/Jost.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
  
@@ -69,8 +69,12 @@
     <p class="note">NOTICE!: the event dates and post content is only placeholder/WorkInProgress.</p>
   </section>
  
-  <!-- filled in by the script below -->
-  <main class="wrap" id="phases"></main>
+  <!-- on desktop the plant grows down next to the phases (#vine), on phones it stays on top (#plant) -->
+  <div class="wrap growth">
+    <svg id="vine"></svg>
+    <!-- filled in by the script below -->
+    <main id="phases"></main>
+  </div>
  
   <section class="wrap help">
     <h2>What keeps it growing</h2>
@@ -88,8 +92,8 @@
  
   <footer>Feel free together</footer>
  
-  <script src="script.js?v=9"></script>
-  <script src="animation.js?v=4"></script>
+  <script src="script.js?v=11"></script>
+  <script src="animation.js?v=6"></script>
 </body>
 </html>
  

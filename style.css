@@ -332,6 +332,59 @@ footer {
   color: var(--cream);
 }
 
+/* the vine: on desktop the plant grows down left of the phases */
+.growth {
+  position: relative;
+}
+.growth main {
+  margin-left: 170px;
+}
+#vine {
+  position: absolute;
+  top: 0;
+  left: 40px;
+  width: 160px;
+  height: 100%;
+  overflow: visible;
+}
+/* stalks draw themselves, leaves pop and the flower opens once the stem gets there (animation.js) */
+#vine .vine-stalk {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.3s ease-out;
+}
+#vine .vine-leaf,
+#vine .vine-flower {
+  transform: scale(0);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.2s;
+}
+#vine .vine-flower {
+  transform: scale(0) rotate(-90deg);
+  transition-duration: 0.9s;
+}
+#vine .vine-stalk.grown {
+  stroke-dashoffset: 0;
+}
+#vine .grown {
+  transform: none;
+}
+#vine .vine-flower.grown {
+  transform: none;
+}
+
+/* desktop: only the vine, the plant on top is for smaller screens */
+@media (min-width: 1001px) {
+  .plant-scroll {
+    display: none;
+  }
+  /* lined up with the phases, so the vine can grow down past it */
+  .help.wrap {
+    padding-left: 210px;
+  }
+}
+
 /* ---------- phone + tablet layout ---------- */
 
 /* the plant scrolls sideways when the screen is too narrow for it */
@@ -350,6 +403,12 @@ footer {
 
 /* tablets */
 @media (max-width: 1000px) {
+  #vine {
+    display: none;
+  }
+  .growth main {
+    margin-left: 0;
+  }
   .help div {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -476,5 +535,12 @@ footer {
   }
   .settings-buttons button {
     padding: 8px 14px;
+  }
+}
+
+/* no growing animation for people who turned animations off */
+@media (prefers-reduced-motion: reduce) {
+  #vine * {
+    transition: none !important;
   }
 }
