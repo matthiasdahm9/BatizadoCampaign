@@ -144,7 +144,7 @@ const phases = [
       { date: '13-04', type: 'Carousel', title: 'Full programme', text: 'Workshops, rodas, venue and times', side: -1, len: 34 },
       { date: '16-04', type: 'Post', title: 'Last day to register', text: 'One clear call to action', side: -1, len: 72 },
       { date: '20-04', type: 'Carousel', title: 'Packing list', text: 'What to bring and how to get there', side: -1, len: 34 },
-      { date: '27-04', type: 'Reel', title: 'Aftermovie', text: 'The weekend in one minute, plus thank you', side: -1, len: 34 },
+      { date: '27-04', type: 'Reel', title: 'Aftermovie', text: 'The weekend in one minute, plus thank you', side: 1, len: 34 },
       { date: '30-04', type: 'Carousel', title: 'New cordas', text: 'Everyone who graduated, and "See you in 2028"', side: -1, len: 72 }
     ]
   }
@@ -687,8 +687,8 @@ settingsForm.addEventListener('submit', async (e) => {
     } finally {
       saveButton.disabled = false;
     }
-  } else {
-    // worker not set up yet: only this browser sees the change
+  } else {4
+
     settings = values;
   }
 
