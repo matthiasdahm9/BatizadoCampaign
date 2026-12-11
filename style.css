@@ -688,6 +688,16 @@ footer {
   box-shadow: 0 0 0 2px var(--navy);
 }
 
+/* embedded (?embed): only looking, no editing or settings */
+.embed .edit-btn,
+.embed .settings-btn,
+.embed .edit-status {
+  display: none !important;
+}
+.embed .view-switch {
+  right: 20px;
+}
+
 /* text only for screen readers */
 .sr-only {
   position: absolute;
