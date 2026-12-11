@@ -676,7 +676,8 @@ function showPostInfo(id) {
 
   applyEditMode();
   for (const chip of document.querySelectorAll('#calendar .selected')) chip.classList.remove('selected');
-  document.querySelector(`#calendar [data-post="${id}"]`).classList.add('selected');
+  const chip = document.querySelector(`#calendar [data-post="${id}"]`);
+  if (chip) chip.classList.add('selected');
   document.getElementById('cal-info').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
@@ -923,8 +924,7 @@ settingsForm.addEventListener('submit', async (e) => {
     } finally {
       saveButton.disabled = false;
     }
-  } else {4
-
+  } else {
     settings = values;
   }
 
@@ -1104,7 +1104,9 @@ document.addEventListener('focusout', async e => {
 
 // saves one changed field: shown right away, sent to the worker, undone if that fails
 // value null = back to the original from the content plan
+let lastSave = 0;
 async function saveEdit(id, key, value, undo) {
+  const thisSave = ++lastSave;
   const previous = edits;
   const change = { ...edits[id] };
   if (value === null) delete change[key];
@@ -1121,8 +1123,9 @@ async function saveEdit(id, key, value, undo) {
     if (!answer || !answer.edits) throw new Error('The worker does not save texts yet, update it with worker.js.');
     // the answer has everyone's edits, so changes from teammates show up too
     // (not while someone is typing in another field, redrawing would throw them out of it)
-    if (setEdits(answer.edits) && !document.activeElement.closest('[data-field]')) redraw();
-    showStatus('Saved');
+    // only the answer to the newest save counts: an older one doesn't know about the changes made since
+    if (thisSave === lastSave && setEdits(answer.edits) && !document.activeElement.closest('[data-field]')) redraw();
+    if (thisSave === lastSave) showStatus('Saved');
   } catch (err) {
     setEdits(previous);
     undo();
