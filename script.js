@@ -128,7 +128,7 @@ function escapeHtml(text) {
 }
 
 // the batizado itself, its date comes from the settings
-const EVENT_POST = { type: 'Event', text: 'Live Stories: arrivals, workshops, roda, belt ceremony', channels: ['Instagram', 'Facebook'] };
+const EVENT_POST = { type: 'Event', text: 'Live Stories: arrivals, workshops, roda, belt ceremony', channels: ['Instagram', 'Facebook'], canva: 'https://canva.link/05ok8o5rw8ggd6d' };
 
 // phase of campaign rollout
 const phases = [

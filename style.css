@@ -249,6 +249,26 @@ h1 {
   display: block;
   font-size: 20px;
 }
+/* link to the story templates, under the "Stories" text */
+.story-templates {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.story-templates img {
+  width: 24px;
+  height: 24px;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+.story-templates:hover img,
+.story-templates:focus-visible img {
+  opacity: 1;
+}
 /* sits right under "What keeps it growing", so less space between them */
 .help.kpis {
   margin-top: 0;
