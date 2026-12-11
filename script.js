@@ -144,7 +144,7 @@ const phases = [
     posts: [
       { date: '12-01', type: 'Post', title: 'Save the date', text: 'Post announcing the date', channels: ['Instagram', 'TikTok', 'Facebook', 'Capoeira groups'], side: 1, len: 46, canva: 'https://canva.link/hbenn3iy4u2yly3' },
       { date: '19-01', type: 'Carousel', title: 'What happens when you come to Zagreb', text: 'The weekend in 5 photos from past years', channels: ['Instagram', 'Facebook'], side: -1, len: 34, canva: '' },
-      { date: '26-01', type: 'Post', title: 'Registration opens', text: "It's free, just sign up so we know how many are coming", channels: ['Instagram', 'Facebook', 'Capoeira groups'], side: 1, len: 46, canva: '' }
+      { date: '26-01', type: 'Post', title: 'Registration opens', text: "It's free, just sign up so we know how many are coming", channels: ['Instagram', 'Facebook', 'Capoeira groups'], side: 1, len: 46, canva: 'https://canva.link/84e0rulhveldtoi' }
     ]
   },
   {
@@ -194,11 +194,11 @@ const phases = [
     posts: [
       { date: '06-04', type: 'Carousel', title: 'Bring your family', text: 'The batizado ceremony is the one part guests can watch, in Croatian', channels: ['Instagram', 'Facebook'], side: -1, len: 34, canva: '' },
       { date: '09-04', type: 'Reel', title: 'My first corda', text: 'Portrait of someone about to get theirs', channels: ['Instagram', 'TikTok'], side: 1, len: 46, canva: '' },
-      { date: '13-04', type: 'Carousel', title: 'Full programme', text: 'Workshops, rodas, venue and times', channels: ['Instagram', 'Facebook', 'Capoeira groups'], side: -1, len: 34, canva: '' },
-      { date: '16-04', type: 'Post', title: 'Last day to register', text: 'One clear call to action', channels: ['Instagram', 'Facebook', 'Capoeira groups'], side: -1, len: 72, canva: '' },
+      { date: '13-04', type: 'Carousel', title: 'Full programme', text: 'Workshops, rodas, venue and times', channels: ['Instagram', 'Facebook', 'Capoeira groups'], side: -1, len: 34, canva: 'https://canva.link/scjs706y279hqce' },
+      { date: '16-04', type: 'Post', title: 'Last day to register', text: 'One clear call to action', channels: ['Instagram', 'Facebook', 'Capoeira groups'], side: -1, len: 72, canva: 'https://canva.link/ol9yybc1x71ps73' },
       { date: '20-04', type: 'Carousel', title: 'Packing list', text: 'What to bring and how to get there', channels: ['Instagram', 'Facebook'], side: -1, len: 34, canva: '' },
-      { date: '27-04', type: 'Reel', title: 'Aftermovie', text: 'The weekend in one minute, plus thank you', channels: ['Instagram', 'TikTok', 'Facebook'], side: 1, len: 34, canva: '' },
-      { date: '30-04', type: 'Carousel', title: 'New cordas', text: 'Everyone who graduated, and "See you in 2028"', channels: ['Instagram', 'Facebook'], side: -1, len: 72, canva: '' }
+      { date: '27-04', type: 'Reel', title: 'Aftermovie', text: 'The weekend in one minute, plus thank you', channels: ['Instagram', 'TikTok', 'Facebook'], side: 1, len: 34, canva: 'https://canva.link/ab183f9z94rsfb6' },
+      { date: '30-04', type: 'Carousel', title: 'New cordas', text: 'Everyone who graduated, and "See you in 2028"', channels: ['Instagram', 'Facebook'], side: -1, len: 72, canva: 'https://canva.link/cu9z9447peqwqoh' }
     ]
   }
 ];
