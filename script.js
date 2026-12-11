@@ -195,7 +195,7 @@ const phases = [
       { date: '06-04', type: 'Carousel', title: 'Bring your family', text: 'The batizado ceremony is the one part guests can watch, in Croatian', channels: ['Instagram', 'Facebook'], side: -1, len: 34, canva: '' },
       { date: '09-04', type: 'Reel', title: 'My first corda', text: 'Portrait of someone about to get theirs', channels: ['Instagram', 'TikTok'], side: 1, len: 46, canva: '' },
       { date: '13-04', type: 'Carousel', title: 'Full programme', text: 'Workshops, rodas, venue and times', channels: ['Instagram', 'Facebook', 'Capoeira groups'], side: -1, len: 34, canva: 'https://canva.link/scjs706y279hqce' },
-      { date: '16-04', type: 'Post', title: 'Last day to register', text: 'One clear call to action', channels: ['Instagram', 'Facebook', 'Capoeira groups'], side: -1, len: 72, canva: 'https://canva.link/ol9yybc1x71ps73' },
+      { date: '16-04', type: 'Post', title: 'Last day to register', text: 'One clear call to action', channels: ['Instagram', 'Facebook', 'Capoeira groups'], side: -1, len: 72, canva: 'https://canva.link/au7mlttjr17iz3u' },
       { date: '20-04', type: 'Carousel', title: 'Packing list', text: 'What to bring and how to get there', channels: ['Instagram', 'Facebook'], side: -1, len: 34, canva: '' },
       { date: '27-04', type: 'Reel', title: 'Aftermovie', text: 'The weekend in one minute, plus thank you', channels: ['Instagram', 'TikTok', 'Facebook'], side: 1, len: 34, canva: 'https://canva.link/ab183f9z94rsfb6' },
       { date: '30-04', type: 'Carousel', title: 'New cordas', text: 'Everyone who graduated, and "See you in 2028"', channels: ['Instagram', 'Facebook'], side: -1, len: 72, canva: 'https://canva.link/cu9z9447peqwqoh' }
